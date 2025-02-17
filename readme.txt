@@ -1,20 +1,20 @@
 === Free PDF to Flipbook ===
 Contributors: OnoDev77
-Tags: pdf, flipbook, pdf viewer, pdf to flipbook, wordpress flipbook
+Tags: flipbook, pdf flipbook, pdf viewer, pdf to flipbook, 3d flipbook, flipbook viewer, flipbook animation, flipbook plugin, flipbook creator, pdf embed
 Requires at least: 5.0
 Tested up to: 6.7
 Requires PHP: 7.2
-Stable tag: 1.0
+Stable tag: 1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Convert your PDF files into interactive flipbooks directly in WordPress.
+Convert your PDFs into interactive flipbooks in WordPress, perfect for creating engaging PDF flipbooks, catalogs, and brochures with a realistic page-flipping effect.
 
 == Description ==
 
-**Free PDF to Flipbook** allows you to convert PDF documents into interactive flipbooks for a better user experience.
+**Free PDF to Flipbook** is a lightweight and easy-to-use WordPress plugin that converts PDF documents into interactive, realistic **flipbooks**. Perfect for **brochures**, **magazines**, **catalogs**, **eBooks**, and more, this plugin enhances user experience by providing a smooth and engaging 3D flipbook effect, along with a PDF viewer and seamless PDF embed functionality.
 
-? **Features:**
+**Features:**
 - Convert PDFs into flipbooks easily
 - Supports high-quality rendering
 - Zoom, drag, and navigate through pages
@@ -65,6 +65,8 @@ Yes, PDFs are rendered with high-quality scaling for sharp text and images.
 3. Mobile view of a flipbook.
 
 == Changelog ==
+= 1.1 =
+- Added Shadow Gradient
 
 = 1.0 =
 - Initial release

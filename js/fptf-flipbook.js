@@ -68,6 +68,11 @@ document.addEventListener('DOMContentLoaded', function() {
                             pageContainer.style.width = `${pageWidth}px`;
                             pageContainer.style.height = `${pageHeight}px`;
                             pageContainer.appendChild(canvas);
+                            
+                            const gradientDiv = document.createElement('div');
+                            gradientDiv.classList.add('gradient');
+                            pageContainer.appendChild(gradientDiv);
+
 
                             loadedPages[pageNum - 1] = pageContainer;
                             pagesRendered++;
