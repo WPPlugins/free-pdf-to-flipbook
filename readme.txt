@@ -4,7 +4,7 @@ Tags: flipbook, pdf flipbook, pdf viewer, pdf to flipbook, 3d flipbook, flipbook
 Requires at least: 5.0
 Tested up to: 6.7
 Requires PHP: 7.2
-Stable tag: 1.1
+Stable tag: 1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,9 @@ Yes, PDFs are rendered with high-quality scaling for sharp text and images.
 3. Mobile view of a flipbook.
 
 == Changelog ==
+= 1.2 =
+- Added support for custom post type
+
 = 1.1 =
 - Added Shadow Gradient
 

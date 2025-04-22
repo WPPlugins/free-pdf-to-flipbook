@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 1.1
+ * Version: 1.2
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
@@ -164,7 +164,8 @@ function fptf_enqueue_scripts() {
    // Passa le variabili PHP a JavaScript
     $pdf_url = '';
     // Se siamo in una pagina o in un post, controlla se c'è lo shortcode con il PDF
-    if (is_page() || is_single()) {
+    if (is_singular()) {
+    //if (is_page() || is_single()) {
         global $post;
         if ($post) {
             // Cerca lo shortcode nel contenuto del post
