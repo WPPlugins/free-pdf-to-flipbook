@@ -4,7 +4,7 @@ Tags: flipbook, pdf flipbook, flipbook wordpress, pdf to flipbook, 3d flipbook
 Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 7.2
-Stable tag: 1.3
+Stable tag: 1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,9 @@ Yes, PDFs are rendered with high-quality scaling for sharp text and images.
 3. Mobile view of a flipbook.
 
 == Changelog ==
+= 1.4 =
+- Added option to upload PDF from Media Library
+
 = 1.3 =
 - Optimizations
 

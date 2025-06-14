@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 1.3
+ * Version: 1.4
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
@@ -36,113 +36,106 @@ function fptf_admin_page() {
         <h1>PDF TO FLIPBOOK</h1>
         <form method="post" enctype="multipart/form-data">
             <?php wp_nonce_field('fptf_upload_pdf', 'fptf_nonce'); ?>
-            <input type="file" name="fptf_pdf_file" accept="application/pdf" required>
+
+            <label><strong>Upload from your computer:</strong></label><br>
+            <input type="file" name="fptf_pdf_file" accept="application/pdf"><br><br>
+
+            <label><strong>Or select from Media Library:</strong></label><br>
+            <button type="button" class="button" id="fptf-select-pdf">Select PDF</button><br>
+            <input type="hidden" id="fptf_pdf_from_media" name="fptf_pdf_from_media" value="">
+            <p id="fptf-selected-file" style="margin-top: 10px; color:green;"></p><br>
+
             <input type="submit" name="submit" value="Upload PDF" class="button button-primary">
         </form>
     </div>
     <?php
 
-    // Gestione del caricamento del file
-if (isset($_POST['submit'], $_POST['fptf_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['fptf_nonce'])), 'fptf_upload_pdf')) {
+    // === GESTIONE UPLOAD ===
+    if (isset($_POST['submit'], $_POST['fptf_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['fptf_nonce'])), 'fptf_upload_pdf')) {
+        $pdf_url = '';
+        $attachment_id = 0;
 
-    if (!empty($_FILES['fptf_pdf_file']['tmp_name'])) {
-        $uploaded = media_handle_upload('fptf_pdf_file', 0);
-        if (is_wp_error($uploaded)) {
-            echo '<div class="error"><p>Error: cannot upload file.</p></div>';
+        if (!empty($_FILES['fptf_pdf_file']['tmp_name'])) {
+            $attachment_id = media_handle_upload('fptf_pdf_file', 0);
+            if (!is_wp_error($attachment_id)) {
+                $pdf_url = wp_get_attachment_url($attachment_id);
+            }
+        }
+
+        if (empty($pdf_url) && !empty($_POST['fptf_pdf_from_media'])) {
+            $pdf_url = esc_url_raw($_POST['fptf_pdf_from_media']);
+            $attachment_id = attachment_url_to_postid($pdf_url);
+        }
+
+        if (empty($pdf_url) || is_wp_error($attachment_id)) {
+            echo '<div class="error"><p><strong>Error:</strong> No valid PDF selected.</p></div>';
         } else {
-            $pdf_url = wp_get_attachment_url($uploaded);
-
-            // Genera un ID univoco per il flipbook
             $flipbook_id = uniqid('fptf-flipbook_');
-
-            // Recupera i flipbook salvati
             $flipbooks = get_option('fptf_flipbooks', []);
-
-            // Aggiungi il nuovo flipbook alla lista
             $flipbooks[$flipbook_id] = [
                 'url' => $pdf_url,
                 'shortcode' => '[fptf-flipbook pdf="' . esc_url($pdf_url) . '"]',
                 'date' => current_time('mysql')
             ];
-
-            // Salva l'array aggiornato in WordPress
             update_option('fptf_flipbooks', $flipbooks);
 
-            echo '<div class="updated"><p>File Uploaded!</p></div>';
+            echo '<div class="updated"><p><strong>Success:</strong> Flipbook created!</p></div>';
         }
     }
-}
 
+    // === ELIMINAZIONE FLIPBOOK ===
+    if (isset($_POST['fptf-delete_flipbook'])) {
+        $delete_id = sanitize_text_field(wp_unslash($_POST['fptf-delete_flipbook']));
+        $flipbooks = get_option('fptf_flipbooks', []);
 
+        if (isset($flipbooks[$delete_id])) {
+            $pdf_url = $flipbooks[$delete_id]['url'];
+            $attachment_id = attachment_url_to_postid($pdf_url);
+            if ($attachment_id) {
+                wp_delete_attachment($attachment_id, true);
+            }
 
-// Eliminazione di un flipbook con rimozione del PDF fisico
-if (isset($_POST['fptf-delete_flipbook'])) {
+            unset($flipbooks[$delete_id]);
+            update_option('fptf_flipbooks', $flipbooks);
+            echo '<div class="updated"><p><strong>Flipbook deleted!</strong></p></div>';
+        }
+    }
 
-$delete_id = sanitize_text_field(wp_unslash($_POST['fptf-delete_flipbook']));
-
-    // Recupera i flipbook salvati
+    // === MOSTRA TABELLA FLIPBOOK ESISTENTI ===
     $flipbooks = get_option('fptf_flipbooks', []);
+    if (!empty($flipbooks)) {
+        echo '<h2>Your Flipbooks</h2>';
+        echo '<table class="wp-list-table widefat fixed striped">';
+        echo '<thead><tr><th>Flipbook Shortcode</th><th>Creation Date</th><th>Cover Page</th><th>Actions</th></tr></thead>';
+        echo '<tbody>';
 
-    if (isset($flipbooks[$delete_id])) {
-        $pdf_url = $flipbooks[$delete_id]['url']; // Recuperiamo l'URL del PDF
+        foreach ($flipbooks as $id => $flipbook) {
+            $pdf_url = esc_url($flipbook['url']);
+            $preview_image = str_replace('.pdf', '-pdf.jpg', $pdf_url);
 
-        // Recuperiamo l'ID dell'allegato WordPress
-        $attachment_id = attachment_url_to_postid($pdf_url);
+            echo '<tr>';
+            echo '<td><input type="text" value="' . esc_attr($flipbook['shortcode']) . '" readonly onclick="this.select();" style="width: 100%;"></td>';
+            echo '<td>' . esc_html($flipbook['date']) . '</td>';
 
-        // Eliminare il file fisico se esiste
-        if ($attachment_id) {
-            wp_delete_attachment($attachment_id, true); // Elimina il file e le anteprime
+            if (@getimagesize($preview_image)) {
+                echo '<td><img src="' . esc_url($preview_image) . '" style="width:150px; height:200px; border:1px solid #ccc;"></td>';
+            } else {
+                echo '<td>No Preview</td>';
+            }
+
+            echo '<td>
+                    <form method="post" class="delete-flipbook-form">
+                        <input type="hidden" name="fptf-delete_flipbook" value="' . esc_attr($id) . '">
+                        <button type="submit" class="button button-danger delete-flipbook-btn">Delete</button>
+                    </form>
+                  </td>';
+            echo '</tr>';
         }
 
-        // Rimuove il flipbook dall'elenco salvato
-        unset($flipbooks[$delete_id]);
-        update_option('fptf_flipbooks', $flipbooks);
-
-        echo '<div class="updated"><p>Flipbook deleted!</p></div>';
+        echo '</tbody></table>';
     }
 }
 
-
-
-
-// Recupera tutti i flipbook salvati
-$flipbooks = get_option('fptf_flipbooks', []);
-
-if (!empty($flipbooks)) {
-    echo '<h2>Your Flipbooks</h2>';
-    echo '<table class="wp-list-table widefat fixed striped">';
-    echo '<thead><tr><th>Flipbook Shortcode</th><th>Creation Date</th><th>Cover Page</th><th>Actions</th></tr></thead>';
-    echo '<tbody>';
-
-    foreach ($flipbooks as $id => $flipbook) {
-        $pdf_url = esc_url($flipbook['url']);
-        $preview_image = str_replace('.pdf', '-pdf.jpg', $pdf_url);
-
-        echo '<tr>';
-        echo '<td><input type="text" value="' . esc_attr($flipbook['shortcode']) . '" readonly onclick="this.select();" style="width: 100%;"></td>';
-        echo '<td>' . esc_html($flipbook['date']) . '</td>';
-
-        if (@getimagesize($preview_image)) {
-            echo '<td><img src="' . esc_url($preview_image) . '" style="width:150px; height:200px; border:1px solid #ccc;"></td>';
-        } else {
-            echo '<td>No Preview</td>';
-        }
-
-        echo '<td>
-                <form method="post" class="delete-flipbook-form">
-                    <input type="hidden" name="fptf-delete_flipbook" value="' . esc_attr($id) . '">
-                    <button type="submit" class="button button-danger delete-flipbook-btn">Delete</button>
-                </form>
-              </td>';
-        echo '</tr>';
-    }
-
-    echo '</tbody></table>';
-}
-
-
-
-}
 
 
 // Carica CSS nel frontend
@@ -241,3 +234,13 @@ return ob_get_clean();
 
 
 add_shortcode('fptf-flipbook', 'fptf_flipbook_shortcode');
+
+
+function fptf_enqueue_admin_media() {
+    $screen = get_current_screen();
+    if ($screen->id === 'toplevel_page_fptf-flipbook-converter') {
+        wp_enqueue_media();
+        wp_enqueue_script('fptf-admin-media', plugins_url('admin-media.js', __FILE__), array('jquery'), null, true);
+    }
+}
+add_action('admin_enqueue_scripts', 'fptf_enqueue_admin_media');
