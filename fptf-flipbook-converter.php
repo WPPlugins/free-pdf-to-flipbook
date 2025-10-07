@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 1.4
+ * Version: 1.5
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
@@ -63,7 +63,11 @@ function fptf_admin_page() {
         }
 
         if (empty($pdf_url) && !empty($_POST['fptf_pdf_from_media'])) {
-            $pdf_url = esc_url_raw($_POST['fptf_pdf_from_media']);
+         //   $pdf_url = esc_url_raw($_POST['fptf_pdf_from_media']);
+            $pdf_url = isset( $_POST['fptf_pdf_from_media'] )
+  ? esc_url_raw( wp_unslash( $_POST['fptf_pdf_from_media'] ) )
+  : '';
+            
             $attachment_id = attachment_url_to_postid($pdf_url);
         }
 
@@ -179,7 +183,21 @@ function fptf_enqueue_scripts() {
             'pdfUrl' => $pdf_url,
             'isAdminPage' => is_admin() ? 'true' : 'false',
         ));
-    }
+    
+// Enqueue Premium overlay + flags
+wp_enqueue_style('fptf-premium', plugins_url('css/premium.css', __FILE__), array(), '1.0.0');
+wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '1.0.0', true);
+
+$fptf_opts = get_option(FPTF_PREMIUM_OPTION, array());
+wp_localize_script('fptf-premium', 'FPTF_PREMIUM', array(
+    'isPremium'     => fptf_premium_is_active() ? 1 : 0,
+    'logoUrl'       => isset($fptf_opts['logo_url']) ? esc_url($fptf_opts['logo_url']) : '',
+    'flipbookSelector' => '#fptf-flipbook',
+    'hideFreeBadge' => !empty($fptf_opts['hide_free_badge']) ? 1 : 0,
+    'enableLogo'    => !empty($fptf_opts['enable_logo']) ? 1 : 0,
+    'showPagebar'   => !empty($fptf_opts['show_pagebar']) ? 1 : 0,
+));
+}
   
   
   
@@ -244,3 +262,187 @@ function fptf_enqueue_admin_media() {
     }
 }
 add_action('admin_enqueue_scripts', 'fptf_enqueue_admin_media');
+
+/* === Premium Integration (stable) ========================================= */
+
+if (!defined('FPTF_PREMIUM_CODE'))   define('FPTF_PREMIUM_CODE', 'FPTF29719881');
+if (!defined('FPTF_PREMIUM_OPTION')) define('FPTF_PREMIUM_OPTION', 'fptf_premium_settings');
+
+function fptf_premium_is_active() {
+    $opt = get_option(FPTF_PREMIUM_OPTION, array());
+    return isset($opt['license_key']) && trim($opt['license_key']) === FPTF_PREMIUM_CODE;
+}
+function fptf_premium_logo_url() {
+    $opt = get_option(FPTF_PREMIUM_OPTION, array());
+    return isset($opt['logo_url']) ? esc_url($opt['logo_url']) : '';
+}
+
+/* Admin: sottomenu Premium */
+add_action('admin_menu', function () {
+    add_submenu_page(
+        'fptf-flipbook-converter',
+        __('Flipbook Premium','free-pdf-to-flipbook'),
+        __('Premium','free-pdf-to-flipbook'),
+        'manage_options',
+        'fptf-premium',
+        'fptf_premium_settings_page'
+    );
+});
+
+/*
+add_action('admin_init', function () {
+    register_setting('fptf_premium_group', FPTF_PREMIUM_OPTION);
+});
+*/
+
+add_action('admin_init', function () {
+    register_setting(
+        'fptf_premium_group',                 // settings group (quello di settings_fields)
+        FPTF_PREMIUM_OPTION,                  // option name (es. 'fptf_premium_settings')
+        array(
+            'type'              => 'array',
+            'sanitize_callback' => 'fptf_premium_sanitize',
+            'default'           => array(
+                'license_key'     => '',
+                'logo_url'        => '',
+                'hide_free_badge' => 0,
+                'enable_logo'     => 0,
+                'show_pagebar'    => 0,
+            ),
+        )
+    );
+});
+function fptf_premium_sanitize( $in ) {
+    // Rimuovi magic quotes e forza array
+    $in = wp_unslash( (array) $in );
+
+    $out = array();
+
+    // license_key: solo alfanumerico maiuscole/minuscole
+    $out['license_key'] = isset( $in['license_key'] )
+        ? preg_replace( '/[^A-Za-z0-9]/', '', (string) $in['license_key'] )
+        : '';
+
+    // logo_url: URL pulito
+    $out['logo_url'] = isset( $in['logo_url'] )
+        ? esc_url_raw( $in['logo_url'] )
+        : '';
+
+    // checkbox/bool: normalizza a 0/1
+    $out['hide_free_badge'] = ! empty( $in['hide_free_badge'] ) ? 1 : 0;
+    $out['enable_logo']     = ! empty( $in['enable_logo'] ) ? 1 : 0;
+    $out['show_pagebar']    = ! empty( $in['show_pagebar'] ) ? 1 : 0;
+
+    return $out;
+}
+
+
+
+/* Pagina impostazioni Premium */
+function fptf_premium_settings_page() {
+    if (!current_user_can('manage_options')) return;
+    $opt = get_option(FPTF_PREMIUM_OPTION, array(
+        'license_key'    => '',
+        'logo_url'       => '',
+        'hide_free_badge'=> 0,
+        'enable_logo'    => 1,
+        'show_pagebar'   => 1,
+    ));
+    $is_active = fptf_premium_is_active();
+    ?>
+    <div class="wrap">
+      <h1><?php esc_html_e('Flipbook Premium','free-pdf-to-flipbook'); ?></h1>
+      <p>
+  <?php echo esc_html__('Unlock custom branding and page tools for your flipbooks.', 'free-pdf-to-flipbook'); ?>
+  <a href="<?php echo esc_url( plugins_url( 'premium.png', __FILE__ ) ); ?>"
+     class="thickbox"
+     title="<?php echo esc_attr__('Premium features preview', 'free-pdf-to-flipbook'); ?>">
+     <?php esc_html_e('See preview >>', 'free-pdf-to-flipbook'); ?>
+  </a>
+</p>
+
+      <form method="post" action="options.php">
+        <?php settings_fields('fptf_premium_group'); ?>
+        <table class="form-table fptf-premium-table" role="presentation">
+
+          <!-- License -->
+          <tr>
+            <th scope="row"><label for="fptf_premium_license">License Code</label></th>
+            <td>
+              <input name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[license_key]" id="fptf_premium_license" type="text" class="regular-text" value="<?php echo esc_attr($opt['license_key']); ?>" placeholder="Enter your code">
+              <?php if ($is_active): ?>
+                <p><span style="color:#0a0;font-weight:600;"> Premium is active</span></p>
+              <?php else: ?>
+                <p><span style="color:#a00;font-weight:600;"> Not activated</span></p>
+              <?php endif; ?>
+              <p><a href="https://www.softstore.it/order/fptf_pro.php" target="_blank" rel="noopener">Buy a Premium license</a></p>
+            </td>
+          </tr>
+
+          <!-- Hide Free badge -->
+          <tr>
+            <th scope="row">Hide Free Flipbook To PDF Watermark</th>
+            <td>
+              <label class="fptf-switch">
+                <input type="checkbox" id="fptf_hide_free_badge" name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[hide_free_badge]" value="1" <?php checked(!empty($opt['hide_free_badge'])); ?> <?php disabled(!$is_active); ?>>
+                <span class="fptf-slider"></span>
+              </label>
+              <span class="fptf-switch-label">If enabled (and Premium is active), the Free PDF To Flipbook badge is hidden.</span>
+            </td>
+          </tr>
+
+          <!-- Enable logo -->
+          <tr>
+            <th scope="row">Upload your logo</th>
+            <td>
+              <label class="fptf-switch">
+                <input type="checkbox" id="fptf_enable_logo" name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[enable_logo]" value="1" <?php checked(!empty($opt['enable_logo'])); ?> <?php disabled(!$is_active); ?>>
+                <span class="fptf-slider"></span>
+              </label>
+              <span class="fptf-switch-label">Enable custom logo (Premium only).</span>
+            </td>
+          </tr>
+
+          <!-- Logo row (toggle) -->
+          <tr id="fptf_logo_row">
+            <th scope="row"><label for="fptf_premium_logo"><?php esc_html_e('Custom Logo (bottom-left)','free-pdf-to-flipbook'); ?></label></th>
+            <td>
+              <input name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[logo_url]" id="fptf_premium_logo" type="text" class="regular-text" value="<?php echo esc_attr($opt['logo_url']); ?>" placeholder="https:///logo.png" <?php disabled(!$is_active); ?>>
+              <button type="button" class="button" id="fptf_premium_logo_btn" <?php disabled(!$is_active); ?>><?php esc_html_e('Upload','free-pdf-to-flipbook'); ?></button>
+              <button type="button" class="button button-secondary" id="fptf_premium_logo_reset" <?php disabled(!$is_active); ?>>Reset Logo</button>
+              <p class="description"><?php esc_html_e('Shown only when Premium is active and "Upload your logo" is enabled.', 'free-pdf-to-flipbook'); ?></p>
+            </td>
+          </tr>
+
+          <!-- Pagebar -->
+          <tr>
+            <th scope="row">Show progress page and Jump To</th>
+            <td>
+              <label class="fptf-switch">
+                <input type="checkbox" id="fptf_show_pagebar" name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[show_pagebar]" value="1" <?php checked(!empty($opt['show_pagebar'])); ?> <?php disabled(!$is_active); ?>>
+                <span class="fptf-slider"></span>
+              </label>
+              <span class="fptf-switch-label">Show bottom-right page counter and "Go" input (Premium only).</span>
+            </td>
+          </tr>
+        </table>
+        <?php submit_button(); ?>
+      </form>
+    </div>
+    <?php
+}
+
+/* Admin assets per pagina Premium */
+add_action('admin_enqueue_scripts', function($hook){
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    $id = $screen && isset($screen->id) ? $screen->id : $hook;
+    $is_premium_page = (isset($_GET['page']) && $_GET['page'] === 'fptf-premium') || (strpos($id, 'fptf-premium') !== false);
+    if ($is_premium_page) {
+    add_thickbox(); 
+        wp_enqueue_media();
+        wp_enqueue_script('fptf-premium-admin', plugins_url('js/admin-premium.js', __FILE__), array('jquery'), '1.0.1', true);
+        wp_enqueue_style('fptf-premium-admin', plugins_url('css/admin-premium.css', __FILE__), array(), '1.0.1');
+    }
+});
+/* ======================================================================== */
+

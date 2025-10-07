@@ -5,6 +5,14 @@ document.addEventListener('DOMContentLoaded', function() {
         console.warn("Nessun Flipbook trovato sulla pagina. Script annullato.");
         return;
     }
+    
+
+function fptfIsSingle() {
+  // single-page se schermo stretto o in portrait
+  return window.innerWidth < 468 || window.matchMedia('(orientation: portrait)').matches;
+}
+
+
 
     console.log("fptfFlipbookData:", fptfFlipbookData);
 
@@ -43,11 +51,18 @@ document.addEventListener('DOMContentLoaded', function() {
                         const canvas = document.createElement('canvas');
                         const context = canvas.getContext('2d');
 
-                        const containerWidth = viewport.offsetWidth || 800;
+                      //  const containerWidth = viewport.offsetWidth || 800;
+                        // usa la larghezza reale del contenitore (niente scrollbar/padding)
+const containerWidth = Math.min(viewport.clientWidth || viewport.offsetWidth || 800, window.innerWidth);
+
                         const qualityScale = 2;
                         const viewportSize = page.getViewport({ scale: qualityScale });
+                        
+const isSingle = fptfIsSingle();
+                        const columns = isSingle ? 1 : 2;
+const scaleFactor = containerWidth / (viewportSize.width * columns);
 
-                        const scaleFactor = containerWidth / (viewportSize.width * 2);
+                       // const scaleFactor = containerWidth / (viewportSize.width * 2);
                         const pageWidth = viewportSize.width * scaleFactor;
                         const pageHeight = viewportSize.height * scaleFactor;
 
@@ -76,6 +91,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
                             loadedPages[pageNum - 1] = pageContainer;
                             pagesRendered++;
+                            
+
 
                             if (pagesRendered === totalPages) {
                                 console.log("Tutte le pagine sono state renderizzate! Aggiungo al Flipbook.");
@@ -86,13 +103,18 @@ document.addEventListener('DOMContentLoaded', function() {
                                     loader.style.display = 'none';
                                     flipbookContainer.style.opacity = '1';
                                     flipbookContainer.style.pointerEvents = 'auto';
+                                    
+                                    const isSingleNow = fptfIsSingle();
+                                    const bookWidth  = isSingleNow ? pageWidth : pageWidth * 2; // <<— qui la differenza
+                                    const bookHeight = pageHeight;
 
                                     // ?? Inizializza `turn.js`
                                      $(flipbookContainer).turn({
-                                        width: pageWidth * 2,
+                                        width: bookWidth,
                                         height: pageHeight,
                                         autoCenter: true,
-                                        display: 'double',
+                                        //display: 'double',
+                                        display: isSingleNow ? 'single' : 'double',
                                         elevation: 50,
                                         gradients: true,
                                         duration: 1000
@@ -113,6 +135,54 @@ document.addEventListener('DOMContentLoaded', function() {
                                     setupZoomAndDrag();
                                     });
                               //  }, 500);
+                              
+                              
+                              
+                              //// per autoresize
+
+function fptfDebounce(fn, t=120){ let id; return () => { clearTimeout(id); id = setTimeout(fn, t); }; }
+
+function fptfResizeBook(){
+  const cw = Math.min(viewport.clientWidth || viewport.offsetWidth || 800, window.innerWidth);
+  const isSingleNow = fptfIsSingle();
+  const columns = isSingleNow ? 1 : 2;
+
+  // usa le dimensioni “pixel” del primo canvas come base
+  const firstCanvas = flipbook.querySelector('.page canvas');
+  if (!firstCanvas) return;
+
+  const scaleFactor = cw / (firstCanvas.width * columns);
+  const w = firstCanvas.width  * scaleFactor;  // width CSS di UNA pagina
+  const h = firstCanvas.height * scaleFactor;  // height CSS di UNA pagina
+
+  // aggiorna le dimensioni CSS di tutte le pagine (senza ri-renderizzare)
+  flipbook.querySelectorAll('.page').forEach(p => {
+    const c = p.querySelector('canvas');
+    if (!c) return;
+    c.style.width  = w + 'px';
+    c.style.height = h + 'px';
+    p.style.width  = w + 'px';
+    p.style.height = h + 'px';
+  });
+
+  // aggiorna modalità e size del book
+  try { $('#fptf-flipbook').turn('display', isSingleNow ? 'single' : 'double'); } catch(e){}
+  try { $('#fptf-flipbook').turn('size', isSingleNow ? w : w*2, h); } catch(e){}
+}
+
+window.addEventListener('resize', fptfDebounce(fptfResizeBook));
+window.addEventListener('orientationchange', () => {
+  // doppio colpo per iOS: dopo 150ms e 450ms
+  setTimeout(fptfResizeBook, 150);
+  setTimeout(fptfResizeBook, 450);
+});
+fptfResizeBook();
+
+// fine autoresize
+                              
+                              
+                              
+                              
                             }
                             resolve();
                         });
@@ -215,4 +285,9 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
+    
+    
+
+    
+    
 });

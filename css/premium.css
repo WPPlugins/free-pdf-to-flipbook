@@ -1,0 +1,41 @@
+
+.fptf-overlay-wrap{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:4}
+.fptf-brand-badge{position:absolute;left:6px;bottom:6px;background:transparent!important;color:inherit;font-size:10px;line-height:1;padding:0;border-radius:0;display:inline-flex;align-items:center;gap:5px;pointer-events:auto}
+.fptf-brand-badge img{display:block;max-height:18px;max-width:100px;height:auto;width:auto}
+.fptf-pagebar{position:absolute;right:6px;bottom:6px;background:rgba(255,255,255,.95);box-shadow:0 1px 3px rgba(0,0,0,.08);border-radius:8px;padding:0 3px;display:flex;align-items:center;gap:4px;font-size:10px;pointer-events:auto;height:18px!important;line-height:18px!important}
+.fptf-counter{font-weight:600;padding:0 4px;border-radius:6px;background:rgba(0,0,0,.05);height:18px!important;line-height:18px!important;display:inline-block!important;white-space:nowrap!important;min-width:32px;text-align:center}
+.fptf-pagebar .fptf-pagebar .fptf-jump-input{width:40px!important;padding:0 3px!important;border:1px solid #d0d0d0!important;border-radius:6px!important;background:#fff!important;font-size:10px!important;height:18px!important;line-height:18px!important;outline:none!important;appearance:textfield!important;-webkit-appearance:textfield!important;vertical-align:middle!important}
+.fptf-pagebar .fptf-pagebar .fptf-jump-btn{padding:0!important;border:0!important;border-radius:6px!important;background:#111!important;color:#fff!important;font-weight:600!important;cursor:pointer!important;font-size:10px!important;line-height:18px!important;height:18px!important;vertical-align:middle!important;width:36px!important;text-align:center!important}
+
+/* Input pagina: stretto, 12px e padding 8x5 */
+.fptf-jump-input{
+  width:40px !important;
+  padding:8px 5px !important;
+  border:1px solid #d0d0d0 !important;
+  border-radius:6px !important;
+  background:#fff !important;
+  font-size:12px !important;
+  outline:none !important;
+  appearance:textfield !important;
+  -webkit-appearance:textfield !important;
+  vertical-align:middle !important;
+}
+
+/* Bottone GO: nero, largo fisso e testo centrato */
+.fptf-jump-btn{
+  width:36px !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:6px !important;
+  background:#000 !important;   /* ?? nero */
+  color:#fff !important;
+  font-weight:600 !important;
+  cursor:pointer !important;
+  font-size:12px !important;
+  text-align:center !important;
+  vertical-align:middle !important;
+}
+
+.fptf-pagebar .fptf-jump-input::-webkit-outer-spin-button,.fptf-pagebar .fptf-jump-input::-webkit-inner-spin-button{appearance:none!important;margin:0!important}
+
+.fptf-pagebar .fptf-jump-input::-webkit-outer-spin-button,.fptf-pagebar .fptf-jump-input::-webkit-inner-spin-button{appearance:none!important;margin:0!important}
