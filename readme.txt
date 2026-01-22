@@ -1,89 +1,108 @@
 === Free PDF to Flipbook ===
 Contributors: OnoDev77
-Tags: flipbook, pdf flipbook, flipbook wordpress, pdf to flipbook, 3d flipbook
+Tags: flipbook, pdf viewer, pdf flipbook, 3d flipbook, brochure, catalog, magazine, ebook, document viewer
 Requires at least: 5.0
-Tested up to: 6.8
+Tested up to: 6.9
 Requires PHP: 7.2
-Stable tag: 1.5
+Stable tag: 1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Convert your PDF into a flipbook in WordPress for interactive online catalogs, brochures, and a built-in 3D PDF viewer
+Convert PDFs into interactive 3D flipbooks inside WordPress. Perfect for catalogs, brochures, magazines and documents.
 
 == Description ==
 
-**Free PDF to Flipbook** is a lightweight and easy-to-use WordPress plugin that converts PDF documents into interactive, realistic **flipbooks**. Perfect for **brochures**, **magazines**, **catalogs**, **eBooks**, and more, this plugin enhances user experience by providing a smooth and engaging 3D flipbook effect, along with a PDF viewer and seamless PDF embed functionality.
+**Free PDF to Flipbook** lets you quickly transform any PDF into a realistic, interactive **3D flipbook** directly inside WordPress.
 
-**Features:**
-- Convert PDFs into flipbooks easily
-- Supports high-quality rendering
-- Zoom, drag, and navigate through pages
+Ideal for **brochures, magazines, catalogs, eBooks, portfolios, menus and documents**, the plugin provides a smooth page-turn animation powered by PDF.js and Turn.js, with no external services required.
+
+Everything runs locally in your WordPress site for **maximum privacy, speed and performance**.
+
+**Key Features:**
+
+- Convert PDFs into realistic flipbooks in seconds
+- Clickable links inside PDF pages
+- High-quality rendering with sharp text
+- Zoom, drag and smooth navigation
 - Fully responsive and mobile-friendly
-- Compatible with any WordPress theme
-- Uses `shortcode` to embed flipbooks anywhere
+- Works with any WordPress theme
+- No third-party services (100% local rendering)
+- Simple shortcode embed
+- One-click “Copy Shortcode” in admin
+- Lightweight and fast
+
+**Shortcode example:**
+
+`[fptf-flipbook pdf="https://yoursite.com/file.pdf"]`
 
 == Installation ==
 
-1. Upload the `fptf-flipbook-converter.zip` file via WordPress Plugins > Add New > Upload Plugin.
-2. Activate the plugin via the "Plugins" menu in WordPress.
-3. Navigate to the **PDF TO FLIPBOOK** menu in your WordPress dashboard.
-4. Upload a PDF file and generate the flipbook.
-5. Copy the generated `[fptf-flipbook pdf="URL"]` shortcode and paste it into your page or post.
+1. Upload the `fptf-flipbook-converter.zip` file via WordPress ? Plugins ? Add New ? Upload Plugin
+2. Activate the plugin
+3. Open the **PDF TO FLIPBOOK** menu in the dashboard
+4. Upload your PDF
+5. Copy the generated shortcode and paste it into any page or post
 
 == Plugin Sources ==
 
-This plugin uses the following external libraries:
+This plugin uses the following open-source libraries:
 
-1. **PDF.js** (by Mozilla) - License: Apache 2.0  
-   - Source: https://github.com/mozilla/pdf.js  
-   - Included files: `js/pdf.js`, `js/pdf.worker.js`
-   
-2. **Turn.js** - License: GPL  
-   - Source: https://www.turnjs.com/  
-   - Included file: `js/turn.min.js`
+1. **PDF.js** – Apache 2.0  
+   https://github.com/mozilla/pdf.js  
+   Included: `js/pdf.js`, `js/pdf.worker.js`
 
-All external libraries are used in accordance with their licenses.
+2. **Turn.js** – GPL  
+   https://www.turnjs.com/  
+   Included: `js/turn.min.js`
+
+All libraries are bundled and used according to their licenses.
 
 == Frequently Asked Questions ==
 
-= How do I add a flipbook to my post or page? =
-After uploading a PDF, the plugin generates a shortcode like `[fptf-flipbook pdf="URL"]`. Copy and paste this into your post or page.
+= How do I add a flipbook to a page? =
+Upload your PDF and copy the generated shortcode into any post or page.
 
-= Does this plugin support mobile devices? =
-Yes! The flipbooks are fully responsive and work across all screen sizes.
+= Does it work on mobile devices? =
+Yes. Flipbooks are fully responsive and touch-friendly.
 
-= Can I customize the flipbook? =
-Yes, you can adjust the flipbook appearance with CSS and modify settings via the plugin.
+= Are links inside the PDF clickable? =
+Yes. All PDF hyperlinks are automatically detected and clickable inside the flipbook.
 
-= Does the plugin support high-resolution PDFs? =
-Yes, PDFs are rendered with high-quality scaling for sharp text and images.
+= Does it use external services or APIs? =
+No. Everything runs locally on your server.
+
+= Can I customize the design? =
+Yes. You can customize styles with CSS and adjust settings from the plugin.
 
 == Screenshots ==
 
-1. Example of a flipbook embedded in a WordPress page.
-2. Screenshot of the admin dashboard with PDF upload option.
-3. Mobile view of a flipbook.
+1. Flipbook embedded on a page
+2. Admin panel with PDF upload
+3. Mobile view
 
 == Changelog ==
+
+= 1.6 =
+- Added clickable PDF links support
+- Improved rendering accuracy
+- UI improvements
+
 = 1.4 =
-- Added option to upload PDF from Media Library
+- Added upload from Media Library
 
 = 1.3 =
-- Optimizations
+- Performance optimizations
 
 = 1.2 =
-- Added support for custom post type
+- Added custom post type support
 
 = 1.1 =
-- Added Shadow Gradient
+- Added shadow gradient
 
 = 1.0 =
 - Initial release
-- Added PDF to flipbook conversion
-- Implemented high-quality rendering and zoom support
-- Fully responsive and mobile-friendly
 
 == Upgrade Notice ==
 
-= 1.0 =
-Initial release with flipbook conversion features.
+= 1.6 =
+Improved link support and rendering accuracy.

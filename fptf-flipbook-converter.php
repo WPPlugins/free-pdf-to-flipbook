@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 1.5
+ * Version: 1.6
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
@@ -127,16 +127,55 @@ function fptf_admin_page() {
                 echo '<td>No Preview</td>';
             }
 
-            echo '<td>
-                    <form method="post" class="delete-flipbook-form">
-                        <input type="hidden" name="fptf-delete_flipbook" value="' . esc_attr($id) . '">
-                        <button type="submit" class="button button-danger delete-flipbook-btn">Delete</button>
-                    </form>
-                  </td>';
+echo '<td style="white-space:nowrap;">
+        <button type="button"
+                class="button button-secondary fptf-copy-shortcode"
+                data-shortcode="' . esc_attr($flipbook['shortcode']) . '">
+          COPY SHORTCODE
+        </button>
+
+        <form method="post" class="delete-flipbook-form" style="display:inline-block; margin-left:6px;">
+            <input type="hidden" name="fptf-delete_flipbook" value="' . esc_attr($id) . '">
+            <button type="submit" class="button button-danger delete-flipbook-btn">Delete</button>
+        </form>
+      </td>';
+
             echo '</tr>';
         }
 
         echo '</tbody></table>';
+        echo "<script>
+document.addEventListener('click', async function(e){
+  const btn = e.target.closest('.fptf-copy-shortcode');
+  if(!btn) return;
+
+  const text = btn.getAttribute('data-shortcode') || '';
+  if(!text) return;
+
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+
+    const old = btn.textContent;
+    btn.textContent = 'COPIED!';
+    setTimeout(() => btn.textContent = old, 900);
+  } catch(err) {
+    alert('Impossibile copiare automaticamente. Seleziona e copia manualmente.');
+  }
+});
+</script>";
+
     }
 }
 
@@ -182,6 +221,7 @@ function fptf_enqueue_scripts() {
         wp_localize_script('flipbook-js', 'fptfFlipbookData', array(
             'pdfUrl' => $pdf_url,
             'isAdminPage' => is_admin() ? 'true' : 'false',
+            'isPremium' => fptf_premium_is_active() ? 'true' : 'false', // Stato Premium per link PDF
         ));
     
 // Enqueue Premium overlay + flags
