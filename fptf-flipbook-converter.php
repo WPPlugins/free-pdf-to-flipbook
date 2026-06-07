@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 1.6
+ * Version: 1.7
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
@@ -29,26 +29,84 @@ function fptf_add_admin_menu() {
 }
 add_action('admin_menu', 'fptf_add_admin_menu');
 
+// Helpers impostazioni flipbook
+function fptf_default_flipbook_settings() {
+    return array(
+        'background_type' => 'color',
+        'background_color' => '#f4f6fb',
+        'background_image' => '',
+        'page_mode' => 'double',
+        'arrow_style' => 'chevron',
+        'arrow_color' => '#374151',
+    );
+}
+
+function fptf_normalize_flipbook_settings($flipbook) {
+    $defaults = fptf_default_flipbook_settings();
+    $flipbook = is_array($flipbook) ? $flipbook : array();
+
+    $background_type = isset($flipbook['background_type']) ? sanitize_key($flipbook['background_type']) : $defaults['background_type'];
+    if (!in_array($background_type, array('color', 'image'), true)) {
+        $background_type = 'color';
+    }
+    if ($background_type === 'image' && !fptf_premium_is_active()) {
+        $background_type = 'color';
+    }
+
+    $background_color = isset($flipbook['background_color']) ? sanitize_hex_color($flipbook['background_color']) : $defaults['background_color'];
+    if (!$background_color) {
+        $background_color = $defaults['background_color'];
+    }
+
+    $page_mode = isset($flipbook['page_mode']) ? sanitize_key($flipbook['page_mode']) : $defaults['page_mode'];
+    if (!in_array($page_mode, array('single', 'double'), true)) {
+        $page_mode = 'double';
+    }
+
+    $arrow_style = isset($flipbook['arrow_style']) ? sanitize_key($flipbook['arrow_style']) : $defaults['arrow_style'];
+    if (!in_array($arrow_style, array('chevron', 'angle', 'arrow', 'minimal'), true)) {
+        $arrow_style = 'chevron';
+    }
+
+    $arrow_color = isset($flipbook['arrow_color']) ? sanitize_hex_color($flipbook['arrow_color']) : $defaults['arrow_color'];
+    if (!$arrow_color) {
+        $arrow_color = $defaults['arrow_color'];
+    }
+    if (!fptf_premium_is_active()) {
+        $arrow_color = $defaults['arrow_color'];
+    }
+
+    return array(
+        'background_type' => $background_type,
+        'background_color' => $background_color,
+        'background_image' => isset($flipbook['background_image']) ? esc_url_raw($flipbook['background_image']) : '',
+        'page_mode' => $page_mode,
+        'arrow_style' => $arrow_style,
+        'arrow_color' => $arrow_color,
+    );
+}
+
+function fptf_get_flipbook_settings_by_url($pdf_url) {
+    $flipbooks = get_option('fptf_flipbooks', array());
+    $pdf_url = esc_url_raw($pdf_url);
+
+    foreach ($flipbooks as $flipbook) {
+        if (!empty($flipbook['url']) && esc_url_raw($flipbook['url']) === $pdf_url) {
+            return fptf_normalize_flipbook_settings($flipbook);
+        }
+    }
+
+    return fptf_default_flipbook_settings();
+}
+
 // Pagina di amministrazione del plugin
 function fptf_admin_page() {
-    ?>
-    <div class="wrap">
-        <h1>PDF TO FLIPBOOK</h1>
-        <form method="post" enctype="multipart/form-data">
-            <?php wp_nonce_field('fptf_upload_pdf', 'fptf_nonce'); ?>
+    if (!current_user_can('manage_options')) {
+        return;
+    }
 
-            <label><strong>Upload from your computer:</strong></label><br>
-            <input type="file" name="fptf_pdf_file" accept="application/pdf"><br><br>
-
-            <label><strong>Or select from Media Library:</strong></label><br>
-            <button type="button" class="button" id="fptf-select-pdf">Select PDF</button><br>
-            <input type="hidden" id="fptf_pdf_from_media" name="fptf_pdf_from_media" value="">
-            <p id="fptf-selected-file" style="margin-top: 10px; color:green;"></p><br>
-
-            <input type="submit" name="submit" value="Upload PDF" class="button button-primary">
-        </form>
-    </div>
-    <?php
+    $message = '';
+    $message_type = 'updated';
 
     // === GESTIONE UPLOAD ===
     if (isset($_POST['submit'], $_POST['fptf_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['fptf_nonce'])), 'fptf_upload_pdf')) {
@@ -63,34 +121,85 @@ function fptf_admin_page() {
         }
 
         if (empty($pdf_url) && !empty($_POST['fptf_pdf_from_media'])) {
-         //   $pdf_url = esc_url_raw($_POST['fptf_pdf_from_media']);
-            $pdf_url = isset( $_POST['fptf_pdf_from_media'] )
-  ? esc_url_raw( wp_unslash( $_POST['fptf_pdf_from_media'] ) )
-  : '';
-            
+            $pdf_url = esc_url_raw(wp_unslash($_POST['fptf_pdf_from_media']));
             $attachment_id = attachment_url_to_postid($pdf_url);
         }
 
         if (empty($pdf_url) || is_wp_error($attachment_id)) {
-            echo '<div class="error"><p><strong>Error:</strong> No valid PDF selected.</p></div>';
+            $message = '<strong>Error:</strong> No valid PDF selected.';
+            $message_type = 'error';
         } else {
+            $defaults = fptf_default_flipbook_settings();
             $flipbook_id = uniqid('fptf-flipbook_');
-            $flipbooks = get_option('fptf_flipbooks', []);
-            $flipbooks[$flipbook_id] = [
+            $flipbooks = get_option('fptf_flipbooks', array());
+            $flipbooks[$flipbook_id] = array(
                 'url' => $pdf_url,
                 'shortcode' => '[fptf-flipbook pdf="' . esc_url($pdf_url) . '"]',
-                'date' => current_time('mysql')
-            ];
+                'date' => current_time('mysql'),
+                'background_type' => $defaults['background_type'],
+                'background_color' => $defaults['background_color'],
+                'background_image' => '',
+                'page_mode' => $defaults['page_mode'],
+                'arrow_style' => $defaults['arrow_style'],
+                'arrow_color' => $defaults['arrow_color'],
+            );
             update_option('fptf_flipbooks', $flipbooks);
+            $message = '<strong>Success:</strong> Flipbook created!';
+        }
+    }
 
-            echo '<div class="updated"><p><strong>Success:</strong> Flipbook created!</p></div>';
+    // === SALVA IMPOSTAZIONI FLIPBOOK ===
+    if (isset($_POST['fptf-save_flipbook_settings'], $_POST['fptf_settings_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['fptf_settings_nonce'])), 'fptf_save_flipbook_settings')) {
+        $save_id = sanitize_text_field(wp_unslash($_POST['fptf-save_flipbook_settings']));
+        $flipbooks = get_option('fptf_flipbooks', array());
+
+        if (isset($flipbooks[$save_id])) {
+            $background_type = isset($_POST['fptf_background_type']) ? sanitize_key(wp_unslash($_POST['fptf_background_type'])) : 'color';
+            if (!in_array($background_type, array('color', 'image'), true)) {
+                $background_type = 'color';
+            }
+            if ($background_type === 'image' && !fptf_premium_is_active()) {
+                $background_type = 'color';
+            }
+
+            $background_color = isset($_POST['fptf_background_color']) ? sanitize_hex_color(wp_unslash($_POST['fptf_background_color'])) : '#f4f6fb';
+            if (!$background_color) {
+                $background_color = '#f4f6fb';
+            }
+
+            $page_mode = isset($_POST['fptf_page_mode']) ? sanitize_key(wp_unslash($_POST['fptf_page_mode'])) : 'double';
+            if (!in_array($page_mode, array('single', 'double'), true)) {
+                $page_mode = 'double';
+            }
+
+            $arrow_style = isset($_POST['fptf_arrow_style']) ? sanitize_key(wp_unslash($_POST['fptf_arrow_style'])) : 'chevron';
+            if (!in_array($arrow_style, array('chevron', 'angle', 'arrow', 'minimal'), true)) {
+                $arrow_style = 'chevron';
+            }
+
+            $arrow_color = isset($_POST['fptf_arrow_color']) ? sanitize_hex_color(wp_unslash($_POST['fptf_arrow_color'])) : '#374151';
+            if (!$arrow_color) {
+                $arrow_color = '#374151';
+            }
+            if (!fptf_premium_is_active()) {
+                $arrow_color = '#374151';
+            }
+
+            $flipbooks[$save_id]['background_type'] = $background_type;
+            $flipbooks[$save_id]['background_color'] = $background_color;
+            $flipbooks[$save_id]['background_image'] = isset($_POST['fptf_background_image']) ? esc_url_raw(wp_unslash($_POST['fptf_background_image'])) : '';
+            $flipbooks[$save_id]['page_mode'] = $page_mode;
+            $flipbooks[$save_id]['arrow_style'] = $arrow_style;
+            $flipbooks[$save_id]['arrow_color'] = $arrow_color;
+            update_option('fptf_flipbooks', $flipbooks);
+            $message = '<strong>Settings saved.</strong>';
         }
     }
 
     // === ELIMINAZIONE FLIPBOOK ===
-    if (isset($_POST['fptf-delete_flipbook'])) {
+    if (isset($_POST['fptf-delete_flipbook'], $_POST['fptf_delete_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['fptf_delete_nonce'])), 'fptf_delete_flipbook')) {
         $delete_id = sanitize_text_field(wp_unslash($_POST['fptf-delete_flipbook']));
-        $flipbooks = get_option('fptf_flipbooks', []);
+        $flipbooks = get_option('fptf_flipbooks', array());
 
         if (isset($flipbooks[$delete_id])) {
             $pdf_url = $flipbooks[$delete_id]['url'];
@@ -101,49 +210,115 @@ function fptf_admin_page() {
 
             unset($flipbooks[$delete_id]);
             update_option('fptf_flipbooks', $flipbooks);
-            echo '<div class="updated"><p><strong>Flipbook deleted!</strong></p></div>';
+            $message = '<strong>Flipbook deleted!</strong>';
         }
     }
 
+    $is_premium = fptf_premium_is_active();
+    ?>
+    <div class="wrap fptf-admin-wrap">
+        <div class="fptf-hero">
+            <div>
+                <p class="fptf-eyebrow">WordPress PDF Flipbook</p>
+                <h1>Free PDF to Flipbook</h1>
+                <p>Create interactive flipbooks from uploaded PDFs and customize the reading experience.</p>
+            </div>
+            <a class="button button-primary fptf-hero-btn" href="<?php echo esc_url(admin_url('admin.php?page=fptf-premium')); ?>">Premium Settings</a>
+        </div>
+
+        <?php if (!empty($message)) : ?>
+            <div class="<?php echo esc_attr($message_type); ?> notice is-dismissible"><p><?php echo wp_kses_post($message); ?></p></div>
+        <?php endif; ?>
+
+        <div class="fptf-panel fptf-upload-panel">
+            <div class="fptf-panel-header">
+                <h2>Create a new flipbook</h2>
+                <p>Choose a PDF from your computer or select an existing PDF from the WordPress Media Library.</p>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="fptf-upload-form">
+                <?php wp_nonce_field('fptf_upload_pdf', 'fptf_nonce'); ?>
+
+                <div class="fptf-upload-grid">
+                    <label class="fptf-upload-card">
+                        <span class="dashicons dashicons-upload"></span>
+                        <strong>Upload from computer</strong>
+                        <small>Select a PDF file from your device.</small>
+                        <input type="file" name="fptf_pdf_file" accept="application/pdf">
+                    </label>
+
+                    <div class="fptf-upload-card">
+                        <span class="dashicons dashicons-admin-media"></span>
+                        <strong>Select from Media Library</strong>
+                        <small>Use a PDF already uploaded to WordPress.</small>
+                        <button type="button" class="button fptf-soft-button" id="fptf-select-pdf">Select PDF</button>
+                        <input type="hidden" id="fptf_pdf_from_media" name="fptf_pdf_from_media" value="">
+                        <p id="fptf-selected-file" class="fptf-selected-file"></p>
+                    </div>
+                </div>
+
+                <div class="fptf-submit-row">
+                    <input type="submit" name="submit" value="Create Flipbook" class="button button-primary button-hero">
+                </div>
+            </form>
+        </div>
+    <?php
+
     // === MOSTRA TABELLA FLIPBOOK ESISTENTI ===
-    $flipbooks = get_option('fptf_flipbooks', []);
+    $flipbooks = get_option('fptf_flipbooks', array());
     if (!empty($flipbooks)) {
-        echo '<h2>Your Flipbooks</h2>';
-        echo '<table class="wp-list-table widefat fixed striped">';
-        echo '<thead><tr><th>Flipbook Shortcode</th><th>Creation Date</th><th>Cover Page</th><th>Actions</th></tr></thead>';
+        echo '<div class="fptf-panel fptf-list-panel">';
+        echo '<div class="fptf-panel-header"><h2>Your Flipbooks</h2><p>Copy the shortcode, change the background, and choose the desktop page view. Mobile remains single page automatically.</p></div>';
+        echo '<div class="fptf-table-wrap"><table class="widefat fixed fptf-flipbooks-table">';
+        echo '<thead><tr><th>Flipbook</th><th>Shortcode</th><th>Display Settings</th><th>Actions</th></tr></thead>';
         echo '<tbody>';
 
         foreach ($flipbooks as $id => $flipbook) {
+            $settings = fptf_normalize_flipbook_settings($flipbook);
             $pdf_url = esc_url($flipbook['url']);
             $preview_image = str_replace('.pdf', '-pdf.jpg', $pdf_url);
+            $file_name = basename(wp_parse_url($pdf_url, PHP_URL_PATH));
 
             echo '<tr>';
-            echo '<td><input type="text" value="' . esc_attr($flipbook['shortcode']) . '" readonly onclick="this.select();" style="width: 100%;"></td>';
-            echo '<td>' . esc_html($flipbook['date']) . '</td>';
-
+            echo '<td class="fptf-flipbook-info">';
             if (@getimagesize($preview_image)) {
-                echo '<td><img src="' . esc_url($preview_image) . '" style="width:150px; height:200px; border:1px solid #ccc;"></td>';
+                echo '<img class="fptf-cover" src="' . esc_url($preview_image) . '" alt="Cover preview">';
             } else {
-                echo '<td>No Preview</td>';
+                echo '<div class="fptf-cover fptf-cover-empty"><span class="dashicons dashicons-media-document"></span></div>';
             }
+            echo '<strong>' . esc_html($file_name) . '</strong>';
+            echo '<small>Created: ' . esc_html(isset($flipbook['date']) ? $flipbook['date'] : '') . '</small>';
+            echo '</td>';
 
-echo '<td style="white-space:nowrap;">
-        <button type="button"
-                class="button button-secondary fptf-copy-shortcode"
-                data-shortcode="' . esc_attr($flipbook['shortcode']) . '">
-          COPY SHORTCODE
-        </button>
+            echo '<td><input type="text" value="' . esc_attr($flipbook['shortcode']) . '" readonly onclick="this.select();" class="fptf-shortcode-input"></td>';
 
-        <form method="post" class="delete-flipbook-form" style="display:inline-block; margin-left:6px;">
-            <input type="hidden" name="fptf-delete_flipbook" value="' . esc_attr($id) . '">
-            <button type="submit" class="button button-danger delete-flipbook-btn">Delete</button>
-        </form>
-      </td>';
+            echo '<td class="fptf-settings-cell">';
+            echo '<form method="post" class="fptf-settings-form">';
+            wp_nonce_field('fptf_save_flipbook_settings', 'fptf_settings_nonce');
+            echo '<input type="hidden" name="fptf-save_flipbook_settings" value="' . esc_attr($id) . '">';
 
+            echo '<div class="fptf-field-row"><label>Background</label><select name="fptf_background_type" class="fptf-bg-type"><option value="color" ' . selected($settings['background_type'], 'color', false) . '>Solid color</option><option value="image" ' . selected($settings['background_type'], 'image', false) . '' . '>Image background (PRO)</option></select>' . (!$is_premium ? '<button type="button" class="button fptf-pro-trigger" data-pro-feature="Image background">PRO</button>' : '') . '</div>';
+            echo '<div class="fptf-field-row"><label>Color</label><input type="color" name="fptf_background_color" value="' . esc_attr($settings['background_color']) . '"></div>';
+            echo '<div class="fptf-field-row fptf-bg-image-row"><label>Image</label><input type="text" name="fptf_background_image" class="fptf-bg-image" value="' . esc_attr($settings['background_image']) . '" placeholder="https://.../background.jpg"><button type="button" class="button fptf-bg-image-btn">Upload</button></div>';
+            echo '<div class="fptf-field-row"><label>Desktop view</label><select name="fptf_page_mode"><option value="double" ' . selected($settings['page_mode'], 'double', false) . '>Double page</option><option value="single" ' . selected($settings['page_mode'], 'single', false) . '>Single page</option></select></div>';
+            echo '<div class="fptf-field-row"><label>Arrow icons</label><select name="fptf_arrow_style"><option value="chevron" ' . selected($settings['arrow_style'], 'chevron', false) . '>Chevron ‹ ›</option><option value="angle" ' . selected($settings['arrow_style'], 'angle', false) . '>Angle ❮ ❯</option><option value="arrow" ' . selected($settings['arrow_style'], 'arrow', false) . '>Arrow ← →</option><option value="minimal" ' . selected($settings['arrow_style'], 'minimal', false) . '>Minimal &lt; &gt;</option></select></div>';
+            echo '<div class="fptf-field-row"><label>Arrow color</label><input type="color" name="fptf_arrow_color" class="fptf-pro-color-field" value="' . esc_attr($settings['arrow_color']) . '">' . (!$is_premium ? '<button type="button" class="button fptf-pro-trigger" data-pro-feature="Custom arrow color">PRO</button>' : '') . '</div>';
+            echo '<button type="submit" class="button button-secondary">Save settings</button>';
+            echo '</form>';
+            echo '</td>';
+
+            echo '<td class="fptf-actions">';
+            echo '<button type="button" class="button button-primary fptf-copy-shortcode" data-shortcode="' . esc_attr($flipbook['shortcode']) . '">Copy Shortcode</button>';
+            echo '<form method="post" class="delete-flipbook-form">';
+            wp_nonce_field('fptf_delete_flipbook', 'fptf_delete_nonce');
+            echo '<input type="hidden" name="fptf-delete_flipbook" value="' . esc_attr($id) . '">';
+            echo '<button type="submit" class="button fptf-danger delete-flipbook-btn">Delete</button>';
+            echo '</form>';
+            echo '</td>';
             echo '</tr>';
         }
 
-        echo '</tbody></table>';
+        echo '</tbody></table></div></div>';
         echo "<script>
 document.addEventListener('click', async function(e){
   const btn = e.target.closest('.fptf-copy-shortcode');
@@ -156,7 +331,6 @@ document.addEventListener('click', async function(e){
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);
     } else {
-      // fallback
       const ta = document.createElement('textarea');
       ta.value = text;
       ta.style.position = 'fixed';
@@ -168,22 +342,23 @@ document.addEventListener('click', async function(e){
     }
 
     const old = btn.textContent;
-    btn.textContent = 'COPIED!';
+    btn.textContent = 'Copied!';
     setTimeout(() => btn.textContent = old, 900);
   } catch(err) {
     alert('Impossibile copiare automaticamente. Seleziona e copia manualmente.');
   }
 });
 </script>";
-
+    } else {
+        echo '<div class="fptf-panel fptf-empty-state"><span class="dashicons dashicons-book"></span><h2>No flipbooks yet</h2><p>Upload your first PDF to create a flipbook.</p></div>';
     }
+
+    echo '</div>';
 }
-
-
 
 // Carica CSS nel frontend
 function fptf_enqueue_styles() {
-    wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__));
+    wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.0');
 }
 add_action('wp_enqueue_scripts', 'fptf_enqueue_styles'); //  Carica nel frontend
 
@@ -191,56 +366,32 @@ add_action('wp_enqueue_scripts', 'fptf_enqueue_styles'); //  Carica nel frontend
 
 // Carica i file JavaScript dal plugin invece che da URL esterni
 function fptf_enqueue_scripts() {
-    wp_enqueue_script('pdf-js', plugins_url('js/pdf.js', __FILE__), array(), '3.5.141', true);
-  wp_enqueue_script('jquery');
-  wp_enqueue_script('turn-js', plugins_url('js/turnV5.js', __FILE__), array('jquery'), null, true);
-//  wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array(), null, true);
-  
-  
-   // Passa le variabili PHP a JavaScript
-    $pdf_url = '';
-    // Se siamo in una pagina o in un post, controlla se c'� lo shortcode con il PDF
-    if (is_singular()) {
-    //if (is_page() || is_single()) {
-        global $post;
-        if ($post) {
-            // Cerca lo shortcode nel contenuto del post
-            preg_match('/\[fptf-flipbook pdf="([^"]+)"/', $post->post_content, $matches);
-            if (!empty($matches[1])) {
-                $pdf_url = esc_url($matches[1]);
-            }
-        }
+    if (!is_singular()) {
+        return;
     }
 
-    // Se esiste un PDF nello shortcode, carica `flipbook.js`
-    if (!empty($pdf_url)) {
-      //  wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array(), null, true);
-            wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), null, true);
+    global $post;
+    if (!$post || !has_shortcode($post->post_content, 'fptf-flipbook')) {
+        return;
+    }
 
-        
-        wp_localize_script('flipbook-js', 'fptfFlipbookData', array(
-            'pdfUrl' => $pdf_url,
-            'isAdminPage' => is_admin() ? 'true' : 'false',
-            'isPremium' => fptf_premium_is_active() ? 'true' : 'false', // Stato Premium per link PDF
-        ));
-    
-// Enqueue Premium overlay + flags
-wp_enqueue_style('fptf-premium', plugins_url('css/premium.css', __FILE__), array(), '1.0.0');
-wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '1.0.0', true);
+    wp_enqueue_script('pdf-js', plugins_url('js/pdf.js', __FILE__), array(), '3.5.141', true);
+    wp_enqueue_script('jquery');
+    wp_enqueue_script('turn-js', plugins_url('js/turnV5.js', __FILE__), array('jquery'), '3.1.0', true);
+    wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.0', true);
 
-$fptf_opts = get_option(FPTF_PREMIUM_OPTION, array());
-wp_localize_script('fptf-premium', 'FPTF_PREMIUM', array(
-    'isPremium'     => fptf_premium_is_active() ? 1 : 0,
-    'logoUrl'       => isset($fptf_opts['logo_url']) ? esc_url($fptf_opts['logo_url']) : '',
-    'flipbookSelector' => '#fptf-flipbook',
-    'hideFreeBadge' => !empty($fptf_opts['hide_free_badge']) ? 1 : 0,
-    'enableLogo'    => !empty($fptf_opts['enable_logo']) ? 1 : 0,
-    'showPagebar'   => !empty($fptf_opts['show_pagebar']) ? 1 : 0,
-));
-}
-  
-  
-  
+    wp_enqueue_style('fptf-premium', plugins_url('css/premium.css', __FILE__), array(), '3.1.0');
+    wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '3.1.0', true);
+
+    $fptf_opts = get_option(FPTF_PREMIUM_OPTION, array());
+    wp_localize_script('fptf-premium', 'FPTF_PREMIUM', array(
+        'isPremium'       => fptf_premium_is_active() ? 1 : 0,
+        'logoUrl'         => isset($fptf_opts['logo_url']) ? esc_url($fptf_opts['logo_url']) : '',
+        'flipbookSelector'=> '.fptf-magazine',
+        'hideFreeBadge'   => !empty($fptf_opts['hide_free_badge']) ? 1 : 0,
+        'enableLogo'      => !empty($fptf_opts['enable_logo']) ? 1 : 0,
+        'showPagebar'     => !empty($fptf_opts['show_pagebar']) ? 1 : 0,
+    ));
 }
 add_action('wp_enqueue_scripts', 'fptf_enqueue_scripts');
 
@@ -254,51 +405,49 @@ function fptf_flipbook_shortcode($atts) {
         return 'PDF not found.';
     }
 
+    $pdf_url = esc_url_raw($atts['pdf']);
+    $settings = fptf_get_flipbook_settings_by_url($pdf_url);
+    $instance_id = 'fptf-flipbook-' . wp_unique_id();
 
-    // Output del flipbook
-  ob_start();
+    $config = array(
+        'instanceId' => $instance_id,
+        'pdfUrl' => $pdf_url,
+        'isAdminPage' => is_admin() ? 'true' : 'false',
+        'isPremium' => fptf_premium_is_active() ? 'true' : 'false',
+        'backgroundType' => $settings['background_type'],
+        'backgroundColor' => $settings['background_color'],
+        'backgroundImage' => $settings['background_image'],
+        'pageMode' => $settings['page_mode'],
+        'arrowStyle' => $settings['arrow_style'],
+        'arrowColor' => $settings['arrow_color'],
+    );
 
-// Verifica se siamo nella pagina admin
-$is_admin_page = is_admin();
-
-// Questo div verr� spostato con JavaScript sotto la tabella
-//echo '<div id="flipbook-preview-container" style="display: none; width: 100%; margin-top: 30px; text-align: center;"></div>';
-
-if (!$is_admin_page) {
-    // Nei post e nelle pagine, mostriamo direttamente il flipbook
-       //   <div class="flipbook-arrow left-arrow" id="prev-page"></div> 
-       // <div class="flipbook-arrow right-arrow" id="next-page"></div>
-echo '<div class="fptf-magazine-viewport">
-
-    <div class="flipbook1-arrow1 left-arrow1" id="prev-page"></div> 
-    <div class="container">
-        <div class="fptf-magazine" id="fptf-flipbook">
-            <!-- Le pagine verranno aggiunte dinamicamente qui -->
-        </div>
-    </div>
-   <div class="flipbook1-arrow1 right-arrow1" id="next-page"></div> 
-</div>
-';     
-      
+    ob_start();
+    if (!is_admin()) {
+        echo '<div class="fptf-magazine-viewport" data-fptf-config="' . esc_attr(wp_json_encode($config)) . '">';
+        echo '<button type="button" class="flipbook1-arrow1 left-arrow1" aria-label="Previous page"></button>';
+        echo '<div class="container">';
+        echo '<div class="fptf-magazine" id="' . esc_attr($instance_id) . '"></div>';
+        echo '</div>';
+        echo '<button type="button" class="flipbook1-arrow1 right-arrow1" aria-label="Next page"></button>';
+        echo '</div>';
+    }
+    return ob_get_clean();
 }
-
-//qui era script
-//wp_add_inline_script('flipbook-js', "console.log('Flipbook Loaded!');");
-
-
-return ob_get_clean();
-}
-
-
 
 add_shortcode('fptf-flipbook', 'fptf_flipbook_shortcode');
 
 
 function fptf_enqueue_admin_media() {
     $screen = get_current_screen();
-    if ($screen->id === 'toplevel_page_fptf-flipbook-converter') {
+    if ($screen && $screen->id === 'toplevel_page_fptf-flipbook-converter') {
         wp_enqueue_media();
-        wp_enqueue_script('fptf-admin-media', plugins_url('admin-media.js', __FILE__), array('jquery'), null, true);
+        wp_enqueue_script('fptf-admin-media', plugins_url('admin-media.js', __FILE__), array('jquery'), '3.1.0', true);
+        wp_localize_script('fptf-admin-media', 'FPTF_ADMIN', array(
+            'isPremium' => fptf_premium_is_active() ? 1 : 0,
+            'premiumUrl' => admin_url('admin.php?page=fptf-premium'),
+        ));
+        wp_enqueue_style('fptf-admin-style', plugins_url('css/admin.css', __FILE__), array(), '3.1.0');
     }
 }
 add_action('admin_enqueue_scripts', 'fptf_enqueue_admin_media');
@@ -390,83 +539,80 @@ function fptf_premium_settings_page() {
     ));
     $is_active = fptf_premium_is_active();
     ?>
-    <div class="wrap">
-      <h1><?php esc_html_e('Flipbook Premium','free-pdf-to-flipbook'); ?></h1>
-      <p>
-  <?php echo esc_html__('Unlock custom branding and page tools for your flipbooks.', 'free-pdf-to-flipbook'); ?>
-  <a href="<?php echo esc_url( plugins_url( 'premium.png', __FILE__ ) ); ?>"
-     class="thickbox"
-     title="<?php echo esc_attr__('Premium features preview', 'free-pdf-to-flipbook'); ?>">
-     <?php esc_html_e('See preview >>', 'free-pdf-to-flipbook'); ?>
-  </a>
-</p>
+    <div class="wrap fptf-premium-wrap">
+      <div class="fptf-premium-hero">
+        <div>
+          <span class="fptf-premium-eyebrow"><?php echo $is_active ? esc_html__('Premium active', 'free-pdf-to-flipbook') : esc_html__('Upgrade your flipbooks', 'free-pdf-to-flipbook'); ?></span>
+          <h1><?php esc_html_e('Free PDF to Flipbook Premium', 'free-pdf-to-flipbook'); ?></h1>
+          <p><?php esc_html_e('Add professional branding, cleaner navigation, automatic hyperlink detection and advanced visual customization to every flipbook you publish.', 'free-pdf-to-flipbook'); ?></p>
+          <div class="fptf-premium-actions">
+            <a class="button button-primary button-hero" href="https://www.softstore.it/order/fptf_pro.php" target="_blank" rel="noopener"><?php esc_html_e('Buy Premium License', 'free-pdf-to-flipbook'); ?></a>
+            <a class="button button-secondary button-hero thickbox" href="<?php echo esc_url( plugins_url( 'premium.png', __FILE__ ) ); ?>"><?php esc_html_e('Preview features', 'free-pdf-to-flipbook'); ?></a>
+          </div>
+        </div>
+        <div class="fptf-premium-status-card">
+          <strong><?php esc_html_e('License status', 'free-pdf-to-flipbook'); ?></strong>
+          <?php if ($is_active): ?>
+            <span class="fptf-status-pill is-active"><?php esc_html_e('Active', 'free-pdf-to-flipbook'); ?></span>
+          <?php else: ?>
+            <span class="fptf-status-pill"><?php esc_html_e('Free version', 'free-pdf-to-flipbook'); ?></span>
+          <?php endif; ?>
+          <p><?php esc_html_e('Premium helps remove distractions and make embedded PDFs look more professional on public pages.', 'free-pdf-to-flipbook'); ?></p>
+        </div>
+      </div>
 
-      <form method="post" action="options.php">
+      <div class="fptf-premium-grid">
+        <div class="fptf-premium-card"><span class="dashicons dashicons-format-image"></span><h3><?php esc_html_e('Image backgrounds', 'free-pdf-to-flipbook'); ?></h3><p><?php esc_html_e('Use custom images behind your flipbooks for branded landing pages and product catalogs.', 'free-pdf-to-flipbook'); ?></p></div>
+        <div class="fptf-premium-card"><span class="dashicons dashicons-admin-customizer"></span><h3><?php esc_html_e('Custom controls', 'free-pdf-to-flipbook'); ?></h3><p><?php esc_html_e('Customize arrow color and navigation style to better match your website design.', 'free-pdf-to-flipbook'); ?></p></div>
+        <div class="fptf-premium-card"><span class="dashicons dashicons-admin-links"></span><h3><?php esc_html_e('Automatic hyperlink detection', 'free-pdf-to-flipbook'); ?></h3><p><?php esc_html_e('Detect links inside PDFs automatically and keep external and internal PDF links clickable in the flipbook.', 'free-pdf-to-flipbook'); ?></p></div>
+        <div class="fptf-premium-card"><span class="dashicons dashicons-awards"></span><h3><?php esc_html_e('Custom branding', 'free-pdf-to-flipbook'); ?></h3><p><?php esc_html_e('Upload your own logo or hide the free watermark for a cleaner reading experience.', 'free-pdf-to-flipbook'); ?></p></div>
+      </div>
+
+      <form method="post" action="options.php" class="fptf-premium-settings-panel">
         <?php settings_fields('fptf_premium_group'); ?>
-        <table class="form-table fptf-premium-table" role="presentation">
+        <div class="fptf-premium-section-title">
+          <h2><?php esc_html_e('Premium settings', 'free-pdf-to-flipbook'); ?></h2>
+          <p><?php esc_html_e('Enter your license code and choose which premium elements to show on your flipbooks.', 'free-pdf-to-flipbook'); ?></p>
+        </div>
 
-          <!-- License -->
+        <table class="form-table fptf-premium-table" role="presentation">
           <tr>
-            <th scope="row"><label for="fptf_premium_license">License Code</label></th>
+            <th scope="row"><label for="fptf_premium_license"><?php esc_html_e('License Code', 'free-pdf-to-flipbook'); ?></label></th>
             <td>
               <input name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[license_key]" id="fptf_premium_license" type="text" class="regular-text" value="<?php echo esc_attr($opt['license_key']); ?>" placeholder="Enter your code">
-              <?php if ($is_active): ?>
-                <p><span style="color:#0a0;font-weight:600;"> Premium is active</span></p>
-              <?php else: ?>
-                <p><span style="color:#a00;font-weight:600;"> Not activated</span></p>
+              <?php if (!$is_active): ?>
+                <p class="description"><?php esc_html_e('Paste your premium code here, then save changes to unlock the options below.', 'free-pdf-to-flipbook'); ?></p>
               <?php endif; ?>
-              <p><a href="https://www.softstore.it/order/fptf_pro.php" target="_blank" rel="noopener">Buy a Premium license</a></p>
             </td>
           </tr>
 
-          <!-- Hide Free badge -->
           <tr>
-            <th scope="row">Hide Free Flipbook To PDF Watermark</th>
+            <th scope="row"><?php esc_html_e('Hide free watermark', 'free-pdf-to-flipbook'); ?></th>
             <td>
-              <label class="fptf-switch">
-                <input type="checkbox" id="fptf_hide_free_badge" name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[hide_free_badge]" value="1" <?php checked(!empty($opt['hide_free_badge'])); ?> <?php disabled(!$is_active); ?>>
-                <span class="fptf-slider"></span>
-              </label>
-              <span class="fptf-switch-label">If enabled (and Premium is active), the Free PDF To Flipbook badge is hidden.</span>
+              <label class="fptf-switch"><input type="checkbox" id="fptf_hide_free_badge" name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[hide_free_badge]" value="1" <?php checked(!empty($opt['hide_free_badge'])); ?> <?php disabled(!$is_active); ?>><span class="fptf-slider"></span></label>
+              <span class="fptf-switch-label"><?php esc_html_e('Remove the Free PDF to Flipbook badge.', 'free-pdf-to-flipbook'); ?></span>
             </td>
           </tr>
 
-          <!-- Enable logo -->
           <tr>
-            <th scope="row">Upload your logo</th>
+            <th scope="row"><?php esc_html_e('Custom logo', 'free-pdf-to-flipbook'); ?></th>
             <td>
-              <label class="fptf-switch">
-                <input type="checkbox" id="fptf_enable_logo" name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[enable_logo]" value="1" <?php checked(!empty($opt['enable_logo'])); ?> <?php disabled(!$is_active); ?>>
-                <span class="fptf-slider"></span>
-              </label>
-              <span class="fptf-switch-label">Enable custom logo (Premium only).</span>
+              <label class="fptf-switch"><input type="checkbox" id="fptf_enable_logo" name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[enable_logo]" value="1" <?php checked(!empty($opt['enable_logo'])); ?> <?php disabled(!$is_active); ?>><span class="fptf-slider"></span></label>
+              <span class="fptf-switch-label"><?php esc_html_e('Show your own logo in the bottom-left corner.', 'free-pdf-to-flipbook'); ?></span>
             </td>
           </tr>
 
-          <!-- Logo row (toggle) -->
-          <tr id="fptf_logo_row">
-            <th scope="row"><label for="fptf_premium_logo"><?php esc_html_e('Custom Logo (bottom-left)','free-pdf-to-flipbook'); ?></label></th>
-            <td>
-              <input name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[logo_url]" id="fptf_premium_logo" type="text" class="regular-text" value="<?php echo esc_attr($opt['logo_url']); ?>" placeholder="https:///logo.png" <?php disabled(!$is_active); ?>>
-              <button type="button" class="button" id="fptf_premium_logo_btn" <?php disabled(!$is_active); ?>><?php esc_html_e('Upload','free-pdf-to-flipbook'); ?></button>
-              <button type="button" class="button button-secondary" id="fptf_premium_logo_reset" <?php disabled(!$is_active); ?>>Reset Logo</button>
-              <p class="description"><?php esc_html_e('Shown only when Premium is active and "Upload your logo" is enabled.', 'free-pdf-to-flipbook'); ?></p>
-            </td>
-          </tr>
+          <tr id="fptf_logo_row"><th scope="row"><label for="fptf_premium_logo"><?php esc_html_e('Logo URL', 'free-pdf-to-flipbook'); ?></label></th><td><input name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[logo_url]" id="fptf_premium_logo" type="text" class="regular-text" value="<?php echo esc_attr($opt['logo_url']); ?>" placeholder="https://example.com/logo.png" <?php disabled(!$is_active); ?>> <button type="button" class="button" id="fptf_premium_logo_btn" <?php disabled(!$is_active); ?>><?php esc_html_e('Upload','free-pdf-to-flipbook'); ?></button> <button type="button" class="button button-secondary" id="fptf_premium_logo_reset" <?php disabled(!$is_active); ?>><?php esc_html_e('Reset', 'free-pdf-to-flipbook'); ?></button></td></tr>
 
-          <!-- Pagebar -->
           <tr>
-            <th scope="row">Show progress page and Jump To</th>
+            <th scope="row"><?php esc_html_e('Page counter & jump', 'free-pdf-to-flipbook'); ?></th>
             <td>
-              <label class="fptf-switch">
-                <input type="checkbox" id="fptf_show_pagebar" name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[show_pagebar]" value="1" <?php checked(!empty($opt['show_pagebar'])); ?> <?php disabled(!$is_active); ?>>
-                <span class="fptf-slider"></span>
-              </label>
-              <span class="fptf-switch-label">Show bottom-right page counter and "Go" input (Premium only).</span>
+              <label class="fptf-switch"><input type="checkbox" id="fptf_show_pagebar" name="<?php echo esc_attr(FPTF_PREMIUM_OPTION); ?>[show_pagebar]" value="1" <?php checked(!empty($opt['show_pagebar'])); ?> <?php disabled(!$is_active); ?>><span class="fptf-slider"></span></label>
+              <span class="fptf-switch-label"><?php esc_html_e('Show the page counter and quick page jump box.', 'free-pdf-to-flipbook'); ?></span>
             </td>
           </tr>
         </table>
-        <?php submit_button(); ?>
+        <?php submit_button($is_active ? __('Save Premium Settings', 'free-pdf-to-flipbook') : __('Save License', 'free-pdf-to-flipbook'), 'primary large'); ?>
       </form>
     </div>
     <?php

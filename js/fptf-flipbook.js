@@ -1,15 +1,120 @@
 document.addEventListener('DOMContentLoaded', function() {
-    const flipbookContainer = document.getElementById('fptf-flipbook');
+    const viewports = document.querySelectorAll('.fptf-magazine-viewport[data-fptf-config]');
 
-    if (!flipbookContainer) {
+    if (!viewports.length) {
         console.warn("Nessun Flipbook trovato sulla pagina. Script annullato.");
         return;
     }
-    
+
+    viewports.forEach(function(viewport, instanceIndex) {
+        const flipbookContainer = viewport.querySelector('.fptf-magazine');
+        if (!flipbookContainer) return;
+
+        let fptfFlipbookData = {};
+        try {
+            fptfFlipbookData = JSON.parse(viewport.getAttribute('data-fptf-config') || '{}');
+        } catch (e) {
+            fptfFlipbookData = {};
+        }
 
 function fptfIsSingle() {
-  // single-page se schermo stretto o in portrait
-  return window.innerWidth < 468 || window.matchMedia('(orientation: portrait)').matches;
+  // Mobile/tablet in portrait: sempre single page automatico.
+  if (window.innerWidth < 468 || window.matchMedia('(orientation: portrait)').matches) {
+    return true;
+  }
+
+  // Desktop: usa la scelta salvata in admin.
+  const adminPageMode = fptfFlipbookData.pageMode ? String(fptfFlipbookData.pageMode) : 'double';
+  return adminPageMode === 'single';
+}
+
+
+function fptfApplyArrowStyle(viewport) {
+  if (!viewport || !fptfFlipbookData) return;
+  const allowed = ['chevron', 'angle', 'arrow', 'minimal'];
+  const style = String(fptfFlipbookData.arrowStyle || 'chevron');
+  allowed.forEach(function(name){ viewport.classList.remove('fptf-arrow-style-' + name); });
+  viewport.classList.add('fptf-arrow-style-' + (allowed.indexOf(style) !== -1 ? style : 'chevron'));
+}
+function fptfApplyArrowColor(viewport) {
+  if (!viewport || !fptfFlipbookData) return;
+  const arrowColor = fptfFlipbookData.arrowColor || '#374151';
+  viewport.style.setProperty('--fptf-arrow-color', arrowColor);
+}
+
+
+function fptfSetFixedBookMetrics($book, pageW, pageH, isDoubleDesktop) {
+  try {
+    if (!$book || !$book.length) return;
+    $book.data('fptfPageW', pageW);
+    $book.data('fptfPageH', pageH);
+    $book.data('fptfDoubleW', isDoubleDesktop ? pageW * 2 : pageW);
+  } catch(e) {}
+}
+
+function fptfKeepBookSize($book) {
+  try {
+    if (!$book || !$book.length || typeof $book.turn !== 'function') return;
+    const pageW = parseFloat($book.data('fptfPageW')) || 0;
+    const pageH = parseFloat($book.data('fptfPageH')) || 0;
+    const doubleW = parseFloat($book.data('fptfDoubleW')) || 0;
+    if (pageW && pageH && doubleW) {
+      $book.turn('size', doubleW, pageH);
+    }
+  } catch(e) {}
+}
+
+function fptfApplyBackground(viewport) {
+  if (!viewport || !fptfFlipbookData) return;
+
+  const bgType = String(fptfFlipbookData.backgroundType || 'color');
+  const bgColor = fptfFlipbookData.backgroundColor || '#f4f6fb';
+  const bgImage = fptfFlipbookData.backgroundImage || '';
+
+  viewport.classList.add('fptf-custom-background');
+  viewport.style.backgroundColor = bgColor;
+
+  if (bgType === 'image' && bgImage) {
+    viewport.style.backgroundImage = `linear-gradient(rgba(0,0,0,.16), rgba(0,0,0,.16)), url("${bgImage}")`;
+    viewport.style.backgroundSize = 'cover';
+    viewport.style.backgroundPosition = 'center center';
+  } else {
+    viewport.style.backgroundImage = 'none';
+  }
+}
+
+
+function fptfGetAvailableWidth(flipbookViewport) {
+  const viewportEl = flipbookViewport || viewport;
+  const contentBox = viewportEl ? viewportEl.querySelector('.container') : null;
+  const viewportWidth = viewportEl ? (viewportEl.clientWidth || viewportEl.offsetWidth || 800) : 800;
+  let available = contentBox ? (contentBox.clientWidth || contentBox.offsetWidth || 0) : 0;
+  if (!available || available < 80) {
+    const style = (viewportEl && window.getComputedStyle) ? window.getComputedStyle(viewportEl) : null;
+    const padLeft = style ? parseFloat(style.paddingLeft) || 0 : 0;
+    const padRight = style ? parseFloat(style.paddingRight) || 0 : 0;
+    available = viewportWidth - padLeft - padRight;
+  }
+  return Math.max(260, Math.min(available || viewportWidth, window.innerWidth || available || viewportWidth));
+}
+
+function fptfFitCanvasInsidePage(pageElement, canvasElement, pageW, pageH) {
+  if (!canvasElement) return;
+  const naturalW = canvasElement.width || pageW;
+  const naturalH = canvasElement.height || pageH;
+  const fit = Math.min(pageW / naturalW, pageH / naturalH);
+  const canvasW = Math.max(1, naturalW * fit);
+  const canvasH = Math.max(1, naturalH * fit);
+  canvasElement.style.width = canvasW + 'px';
+  canvasElement.style.height = canvasH + 'px';
+  canvasElement.style.display = 'block';
+  canvasElement.style.position = 'absolute';
+  canvasElement.style.left = ((pageW - canvasW) / 2) + 'px';
+  canvasElement.style.top = ((pageH - canvasH) / 2) + 'px';
+  if (pageElement) {
+    pageElement.style.overflow = 'hidden';
+    pageElement.style.backgroundColor = '#fff';
+  }
 }
 
 
@@ -28,15 +133,60 @@ function fptfIsSingle() {
 
     fptf_loadFlipbook(pdfUrl);
 
+    function fptfSyncDisplayMode($book, targetPage) {
+        if (!$book || !$book.length || typeof $book.turn !== 'function') return;
+        try {
+            const realTotal = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || 0;
+            const total = realTotal || ($book.turn('pages') || 0);
+            const current = targetPage || $book.turn('page') || 1;
+            const isDesktopDouble = !fptfIsSingle();
+            // IMPORTANT: on desktop/double mode do not switch Turn.js to single on the last page.
+            // Switching display after the page turn makes Turn.js recalculate wrappers a few ms later,
+            // which is what caused the final page to shrink/crop.
+            const shouldSingle = fptfIsSingle();
+            const $wrap = $book.closest('.fptf-magazine-viewport');
+            if ($wrap && $wrap.length) {
+                $wrap.toggleClass('fptf-final-or-cover-single', false);
+                $wrap.toggleClass('fptf-last-page-single', current >= total && isDesktopDouble);
+                $wrap.toggleClass('fptf-first-page-single', current === 1 && isDesktopDouble);
+            }
+            $book.turn('display', shouldSingle ? 'single' : 'double');
+            if (isDesktopDouble) { setTimeout(function(){ fptfKeepBookSize($book); }, 0); }
+            if (current >= total) { setTimeout(function(){ fptfCleanupGeneratedBlankPages($book); }, 0); }
+        } catch (e) {}
+    }
+
+
+
+    function fptfCleanupGeneratedBlankPages($book) {
+        if (!$book || !$book.length) return;
+        try {
+            const realTotal = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || 0;
+            $book.find('.fptf-blank-page').css({visibility:'hidden', pointerEvents:'none', background:'transparent'});
+            $book.find('.page').each(function(){
+                const n = parseInt(this.getAttribute('data-page-number'), 10);
+                if (realTotal && (!n || n > realTotal)) {
+                    this.style.visibility = 'hidden';
+                    this.style.pointerEvents = 'none';
+                    this.style.background = 'transparent';
+                    this.setAttribute('aria-hidden', 'true');
+                }
+            });
+        } catch(e) {}
+    }
+
     function fptf_loadFlipbook(pdfUrl) {
-        const viewport = document.querySelector('.fptf-magazine-viewport');
-        const flipbook = document.getElementById('fptf-flipbook');
+        const flipbookViewport = viewport;
+        const flipbook = flipbookContainer;
+        fptfApplyBackground(flipbookViewport);
+        fptfApplyArrowStyle(flipbookViewport);
+        fptfApplyArrowColor(flipbookViewport);
 
         // Aggiunge il loader
         const loader = document.createElement('div');
         loader.id = 'flipbook-loader';
         loader.innerHTML = '<div class="loading-spinner"></div><p>Loading...</p>';
-        viewport.appendChild(loader);
+        flipbookViewport.appendChild(loader);
 
         // Nasconde il Flipbook finché non è pronto
         flipbookContainer.style.opacity = '0';
@@ -48,9 +198,6 @@ function fptfIsSingle() {
             let loadedPages = [];
             let pageLinksData = []; // Memorizza i dati dei link per ogni pagina
             
-            // Memorizza il PDF globalmente per risolvere i link interni
-            window.fptfCurrentPdf = pdf;
-
             const renderPage = (pageNum) => {
                 return pdf.getPage(pageNum).then(page => {
                     return new Promise((resolve) => {
@@ -59,7 +206,7 @@ function fptfIsSingle() {
 
                       //  const containerWidth = viewport.offsetWidth || 800;
                         // usa la larghezza reale del contenitore (niente scrollbar/padding)
-const containerWidth = Math.min(viewport.clientWidth || viewport.offsetWidth || 800, window.innerWidth);
+const containerWidth = fptfGetAvailableWidth(flipbookViewport);
 
                         const qualityScale = 2;
                         const viewportSize = page.getViewport({ scale: qualityScale });
@@ -77,6 +224,9 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
                         canvas.style.width = `${pageWidth}px`;
                         canvas.style.height = `${pageHeight}px`;
                         canvas.style.imageRendering = "auto";
+                        canvas.style.position = "absolute";
+                        canvas.style.left = "0px";
+                        canvas.style.top = "0px";
 
                         page.render({
                             canvasContext: context,
@@ -90,7 +240,9 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
                             pageContainer.style.width = `${pageWidth}px`;
                             pageContainer.style.height = `${pageHeight}px`;
                             pageContainer.style.position = 'relative'; // Importante per posizionare i link
+                            pageContainer.style.overflow = 'hidden';
                             pageContainer.appendChild(canvas);
+                            fptfFitCanvasInsidePage(pageContainer, canvas, pageWidth, pageHeight);
                             
                             const gradientDiv = document.createElement('div');
                             gradientDiv.classList.add('gradient');
@@ -106,7 +258,16 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
 
                             if (pagesRendered === totalPages) {
                                 console.log("Tutte le pagine sono state renderizzate! Aggiungo al Flipbook.");
-                                loadedPages.forEach(page => flipbook.appendChild(page));
+
+                                // Final page stays single as a back cover. No artificial blank page is added.
+
+                                flipbookViewport.setAttribute('data-fptf-real-pages', String(totalPages));
+                                flipbookViewport.setAttribute('data-fptf-turn-pages', String(totalPages));
+                                flipbookContainer.setAttribute('data-fptf-real-pages', String(totalPages));
+                                flipbookContainer.setAttribute('data-fptf-turn-pages', String(totalPages));
+
+                                flipbook.innerHTML = '';
+                                loadedPages.filter(page => page instanceof Node && !page.classList.contains('fptf-blank-page')).slice(0, totalPages).forEach(page => flipbook.appendChild(page));
 
                                 //setTimeout(() => {
                                 jQuery(document).ready(function($) {
@@ -127,8 +288,36 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
                                         display: isSingleNow ? 'single' : 'double',
                                         elevation: 50,
                                         gradients: true,
-                                        duration: 1000
+                                        duration: 1000,
+                                        when: {
+                                            start: function(e, pageObject, corner) {
+                                                try {
+                                                    const $book = jQuery(this);
+                                                    const current = $book.turn('page');
+                                                    const total = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || $book.turn('pages');
+                                                    if (current >= total && (corner === 'tr' || corner === 'br')) {
+                                                        e.preventDefault();
+                                                    }
+                                                } catch(err) {}
+                                            }
+                                        }
                                     });
+
+                                    const $flipbook = $(flipbookContainer);
+                                    fptfSetFixedBookMetrics($flipbook, pageWidth, pageHeight, !fptfIsSingle());
+                                    fptfCleanupGeneratedBlankPages($flipbook);
+                                    fptfSyncDisplayMode($flipbook, 1);
+                                    $flipbook.bind('turning', function(e, page){ fptfSyncDisplayMode($flipbook, page); });
+                                    $flipbook.bind('turned', function(e, page){
+                                        fptfSyncDisplayMode($flipbook, page);
+                                        try {
+                                            const total = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || ($flipbook.turn('pages') || 0);
+                                            jQuery(flipbookViewport).toggleClass('fptf-last-page', page >= total);
+                                            jQuery(flipbookViewport).toggleClass('fptf-first-page', page === 1);
+                                        } catch(err) {}
+                                    });
+                                    try { jQuery(flipbookViewport).addClass('fptf-first-page'); } catch(err) {}
+                                    setTimeout(fptfResizeBook, 40);
 
                                     console.log("Flipbook inizializzato!");
 
@@ -137,14 +326,7 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
                                         renderAllLinks();
                                     }, 100);
 
-                                    // Piegare l'angolo della prima pagina
-                                    setTimeout(() => {
-                                        $('#fptf-flipbook').turn("peel", "tr");
-                                    }, 1000);
-
-                                    setTimeout(() => {
-                                        $('#fptf-flipbook').turn("peel", false);
-                                    }, 2000);
+                                    // Corner peel disabled: avoids oversized fold artifacts on PDFs with unusual proportions.
 
                                     // Funzione Zoom e Dragging
                                     setupZoomAndDrag();
@@ -158,7 +340,9 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
 function fptfDebounce(fn, t=120){ let id; return () => { clearTimeout(id); id = setTimeout(fn, t); }; }
 
 function fptfResizeBook(){
-  const cw = Math.min(viewport.clientWidth || viewport.offsetWidth || 800, window.innerWidth);
+  const currentPageNum = (typeof jQuery !== 'undefined' && jQuery(flipbook).turn) ? jQuery(flipbook).turn('page') : 1;
+  const totalBookPages = (typeof jQuery !== 'undefined' && jQuery(flipbook).turn) ? jQuery(flipbook).turn('pages') : totalPages;
+  const cw = fptfGetAvailableWidth(flipbookViewport);
   const isSingleNow = fptfIsSingle();
   const columns = isSingleNow ? 1 : 2;
 
@@ -173,21 +357,29 @@ function fptfResizeBook(){
   const newPW = origW * newScale;
   const newPH = origH * newScale;
 
-  // ridimensiona tutti i canvas (e wrapper)
+  // ridimensiona tutti i wrapper e adatta ogni canvas senza tagliare PDF con formati non standard
   flipbook.querySelectorAll('.page').forEach(p => {
     p.style.width  = newPW +'px';
     p.style.height = newPH +'px';
+    p.style.overflow = 'hidden';
     const c = p.querySelector('canvas');
     if(c){
-      c.style.width  = newPW+'px';
-      c.style.height = newPH+'px';
+      fptfFitCanvasInsidePage(p, c, newPW, newPH);
     }
   });
 
   // ridimensiona turn - usa jQuery solo se disponibile
-  const bw = isSingleNow ? newPW : newPW*2;
+  const isDesktopDouble = !fptfIsSingle();
+  const bw = isDesktopDouble ? newPW*2 : newPW;
   if (typeof jQuery !== 'undefined' && jQuery(flipbook).turn) {
-    jQuery(flipbook).turn('size', bw, newPH);
+    const $book = jQuery(flipbook);
+    fptfSetFixedBookMetrics($book, newPW, newPH, isDesktopDouble);
+    $book.turn('size', bw, newPH);
+    try {
+      const current = $book.turn('page') || 1;
+      const realTotal = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || totalPages;
+      fptfSyncDisplayMode($book, current >= realTotal ? realTotal : current);
+    } catch(e) {}
   }
 }
 
@@ -293,7 +485,7 @@ pageLinksData[pageNum - 1] = {
                         if (!pageData) return;
                         
                         const pageNum = index + 1;
-                        const pageContainer = document.querySelector(`.page[data-page-number="${pageNum}"]`);
+                        const pageContainer = flipbook.querySelector(`.page[data-page-number="${pageNum}"]`);
                         if (!pageContainer) return;
 
                         pageData.links.forEach(linkData => {
@@ -305,7 +497,6 @@ pageLinksData[pageNum - 1] = {
             
             // Funzione per risolvere link interni (dest -> numero pagina)
             async function resolveInternalLink(dest) {
-                const pdf = window.fptfCurrentPdf;
                 if (!pdf) return null;
                 
                 try {
@@ -358,11 +549,18 @@ const top    = Math.min(vy1, vy2);
 const width  = Math.abs(vx2 - vx1);
 const height = Math.abs(vy2 - vy1);
 
-// viewport px -> css px (tu “riduci” con scaleFactor)
-const linkX = left * scaleFactor;
-const linkY = top * scaleFactor;
-const linkWidth = width * scaleFactor;
-const linkHeight = height * scaleFactor;
+// Use the actual canvas CSS size/offset for this page.
+// This keeps links correctly positioned when there are multiple flipbooks
+// and when pages with non-standard dimensions are fitted inside a uniform page box.
+const canvasForPage = pageContainer.querySelector('canvas');
+const canvasScaleX = canvasForPage ? ((parseFloat(canvasForPage.style.width) || canvasForPage.offsetWidth || canvasForPage.width) / (canvasForPage.width || viewportRender.width || 1)) : scaleFactor;
+const canvasScaleY = canvasForPage ? ((parseFloat(canvasForPage.style.height) || canvasForPage.offsetHeight || canvasForPage.height) / (canvasForPage.height || viewportRender.height || 1)) : scaleFactor;
+const canvasOffsetX = canvasForPage ? (parseFloat(canvasForPage.style.left) || 0) : 0;
+const canvasOffsetY = canvasForPage ? (parseFloat(canvasForPage.style.top) || 0) : 0;
+const linkX = canvasOffsetX + (left * canvasScaleX);
+const linkY = canvasOffsetY + (top * canvasScaleY);
+const linkWidth = width * canvasScaleX;
+const linkHeight = height * canvasScaleY;
 
 console.log(`Link ${type} pagina ${pageNum}:`, {
   target: type === 'external' ? target : `pagina ${resolvedPage}`,
@@ -460,7 +658,7 @@ console.log(`Link ${type} pagina ${pageNum}:`, {
                         } else {
                             // Naviga a pagina interna
                             console.log(`Navigando alla pagina ${resolvedPage}`);
-                            jQuery('#fptf-flipbook').turn('page', resolvedPage);
+                            jQuery(flipbookContainer).turn('page', resolvedPage);
                         }
                     } else {
                         // Free: mostra alert piccolo
@@ -549,8 +747,8 @@ console.log(`Link ${type} pagina ${pageNum}:`, {
             var zoomed = false;
             var dragging = false;
             var startX, startY;
-            var viewportElement = $('.fptf-magazine-viewport');
-            var flipbook = $('#fptf-flipbook');
+            var viewportElement = jQuery(viewport);
+            var flipbook = jQuery(flipbookContainer);
 
             flipbook.on('dblclick', '.page', function(e) {
                 // Evita lo zoom se si clicca su un link
@@ -599,12 +797,12 @@ console.log(`Link ${type} pagina ${pageNum}:`, {
                 }
             });
 
-            $(document).on('mouseup', function() {
+            $(document).on('mouseup.fptf' + instanceIndex, function() {
                 dragging = false;
                 viewportElement.removeClass('dragging');
             });
 
-            $(document).on('mousemove', function(e) {
+            $(document).on('mousemove.fptf' + instanceIndex, function(e) {
                 if (dragging && zoomed) {
                     var moveX = e.clientX - startX;
                     var moveY = e.clientY - startY;
@@ -623,13 +821,19 @@ console.log(`Link ${type} pagina ${pageNum}:`, {
             });
 
             // Navigazione con le frecce
-            $('#next-page').on('click', function() {
+            viewportElement.find('.right-arrow1').on('click', function() {
+                try {
+                    const realTotal = parseInt(viewportElement.attr('data-fptf-real-pages'), 10) || flipbook.turn('pages');
+                    const current = flipbook.turn('page') || 1;
+                    if (current >= realTotal) return;
+                } catch(err) {}
                 flipbook.turn('next');
             });
 
-            $('#prev-page').on('click', function() {
+            viewportElement.find('.left-arrow1').on('click', function() {
                 flipbook.turn('previous');
             });
         });
     }
+    });
 });
