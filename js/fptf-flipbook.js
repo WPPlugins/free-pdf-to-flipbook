@@ -453,6 +453,23 @@ pageLinksData[pageNum - 1] = {
                 });
             }
 
+            // Recupera il vero elemento pagina anche quando Turn.js lo ha temporaneamente rimosso dal DOM.
+            // Turn.js mantiene nel DOM solo poche pagine (pagesInDOM = 6), quindi querySelector()
+            // da solo trova solo le prime/visibili e gli overlay dei link si fermano dopo pagina 5/6.
+            function getPageContainerForLinks(pageNum) {
+                let pageContainer = flipbook.querySelector(`.page[data-page-number="${pageNum}"]`);
+                if (pageContainer) return pageContainer;
+
+                try {
+                    const turnData = jQuery(flipbookContainer).data();
+                    if (turnData && turnData.pageObjs && turnData.pageObjs[pageNum] && turnData.pageObjs[pageNum].length) {
+                        return turnData.pageObjs[pageNum][0];
+                    }
+                } catch (e) {}
+
+                return loadedPages[pageNum - 1] || null;
+            }
+
             // Funzione per renderizzare TUTTI i link
             function renderAllLinks() {
                 console.log('Rendering PDF links...');
@@ -485,8 +502,11 @@ pageLinksData[pageNum - 1] = {
                         if (!pageData) return;
                         
                         const pageNum = index + 1;
-                        const pageContainer = flipbook.querySelector(`.page[data-page-number="${pageNum}"]`);
-                        if (!pageContainer) return;
+                        const pageContainer = getPageContainerForLinks(pageNum);
+                        if (!pageContainer) {
+                            console.warn(`Pagina ${pageNum} non trovata per rendering link`);
+                            return;
+                        }
 
                         pageData.links.forEach(linkData => {
                             renderLink(linkData, pageContainer, pageData, pageNum);

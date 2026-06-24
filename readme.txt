@@ -4,7 +4,7 @@ Tags: flipbook, pdf viewer, pdf flipbook, brochure, catalog
 Requires at least: 5.0
 Tested up to: 7.0
 Requires PHP: 7.2
-Stable tag: 1.7
+Stable tag: 1.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -131,6 +131,11 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 6. Premium branding options
 
 == Changelog ==
+
+= 1.8 =
+
+* Preview in admin interface
+* Fix minor bugs
 
 = 1.7 =
 

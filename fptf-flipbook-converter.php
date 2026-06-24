@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 1.7
+ * Version: 1.8
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
@@ -25,6 +25,16 @@ function fptf_add_admin_menu() {
         'fptf_admin_page',
         'dashicons-book',
         100
+    );
+
+
+    add_submenu_page(
+        null,
+        __('Flipbook Preview', 'free-pdf-to-flipbook'),
+        __('Flipbook Preview', 'free-pdf-to-flipbook'),
+        'manage_options',
+        'fptf-flipbook-preview',
+        'fptf_render_admin_preview_page'
     );
 }
 add_action('admin_menu', 'fptf_add_admin_menu');
@@ -107,6 +117,7 @@ function fptf_admin_page() {
 
     $message = '';
     $message_type = 'updated';
+    $created_flipbook_id = '';
 
     // === GESTIONE UPLOAD ===
     if (isset($_POST['submit'], $_POST['fptf_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['fptf_nonce'])), 'fptf_upload_pdf')) {
@@ -144,7 +155,9 @@ function fptf_admin_page() {
                 'arrow_color' => $defaults['arrow_color'],
             );
             update_option('fptf_flipbooks', $flipbooks);
-            $message = '<strong>Success:</strong> Flipbook created!';
+            $created_flipbook_id = $flipbook_id;
+            $preview_url = fptf_get_flipbook_preview_url($flipbook_id);
+            $message = '<strong>Success:</strong> Flipbook created! <a class="button button-small" href="' . esc_url($preview_url) . '" target="_blank" rel="noopener">Preview</a>';
         }
     }
 
@@ -308,6 +321,7 @@ function fptf_admin_page() {
             echo '</td>';
 
             echo '<td class="fptf-actions">';
+            echo '<a class="button button-secondary" href="' . esc_url(fptf_get_flipbook_preview_url($id)) . '" target="_blank" rel="noopener">Preview</a>';
             echo '<button type="button" class="button button-primary fptf-copy-shortcode" data-shortcode="' . esc_attr($flipbook['shortcode']) . '">Copy Shortcode</button>';
             echo '<form method="post" class="delete-flipbook-form">';
             wp_nonce_field('fptf_delete_flipbook', 'fptf_delete_nonce');
@@ -395,17 +409,26 @@ function fptf_enqueue_scripts() {
 }
 add_action('wp_enqueue_scripts', 'fptf_enqueue_scripts');
 
-// Shortcode per visualizzare il flipbook
-function fptf_flipbook_shortcode($atts) {
-    $atts = shortcode_atts(array(
-        'pdf' => ''
-    ), $atts, 'fptf-flipbook');
+// Helper URL preview admin protetta
+function fptf_get_flipbook_preview_url($flipbook_id) {
+    $url = add_query_arg(
+        array(
+            'page' => 'fptf-flipbook-preview',
+            'flipbook_id' => rawurlencode((string) $flipbook_id),
+        ),
+        admin_url('admin.php')
+    );
 
-    if (empty($atts['pdf'])) {
+    return wp_nonce_url($url, 'fptf_preview_flipbook_' . $flipbook_id, 'fptf_preview_nonce');
+}
+
+// Markup condiviso per shortcode frontend e preview admin
+function fptf_render_flipbook_markup($pdf_url, $force_render = false) {
+    if (empty($pdf_url)) {
         return 'PDF not found.';
     }
 
-    $pdf_url = esc_url_raw($atts['pdf']);
+    $pdf_url = esc_url_raw($pdf_url);
     $settings = fptf_get_flipbook_settings_by_url($pdf_url);
     $instance_id = 'fptf-flipbook-' . wp_unique_id();
 
@@ -423,7 +446,7 @@ function fptf_flipbook_shortcode($atts) {
     );
 
     ob_start();
-    if (!is_admin()) {
+    if (!is_admin() || $force_render) {
         echo '<div class="fptf-magazine-viewport" data-fptf-config="' . esc_attr(wp_json_encode($config)) . '">';
         echo '<button type="button" class="flipbook1-arrow1 left-arrow1" aria-label="Previous page"></button>';
         echo '<div class="container">';
@@ -435,12 +458,72 @@ function fptf_flipbook_shortcode($atts) {
     return ob_get_clean();
 }
 
+// Shortcode per visualizzare il flipbook
+function fptf_flipbook_shortcode($atts) {
+    $atts = shortcode_atts(array(
+        'pdf' => ''
+    ), $atts, 'fptf-flipbook');
+
+    return fptf_render_flipbook_markup($atts['pdf'], false);
+}
+
 add_shortcode('fptf-flipbook', 'fptf_flipbook_shortcode');
+
+// Pagina admin nascosta per preview temporanea del flipbook
+function fptf_render_admin_preview_page() {
+    if (!current_user_can('manage_options')) {
+        wp_die(esc_html__('Unauthorized', 'free-pdf-to-flipbook'));
+    }
+
+    $flipbook_id = isset($_GET['flipbook_id']) ? sanitize_text_field(wp_unslash($_GET['flipbook_id'])) : '';
+    if (empty($flipbook_id)) {
+        wp_die(esc_html__('Invalid flipbook ID.', 'free-pdf-to-flipbook'));
+    }
+
+    $nonce = isset($_GET['fptf_preview_nonce']) ? sanitize_text_field(wp_unslash($_GET['fptf_preview_nonce'])) : '';
+    if (!wp_verify_nonce($nonce, 'fptf_preview_flipbook_' . $flipbook_id)) {
+        wp_die(esc_html__('Preview link expired or invalid.', 'free-pdf-to-flipbook'));
+    }
+
+    $flipbooks = get_option('fptf_flipbooks', array());
+    if (empty($flipbooks[$flipbook_id]) || empty($flipbooks[$flipbook_id]['url'])) {
+        wp_die(esc_html__('Flipbook not found.', 'free-pdf-to-flipbook'));
+    }
+
+    $pdf_url = esc_url_raw($flipbooks[$flipbook_id]['url']);
+    $file_name = basename(wp_parse_url($pdf_url, PHP_URL_PATH));
+    ?>
+    <div class="wrap fptf-preview-wrap">
+        <div class="fptf-preview-header">
+            <div>
+                <h1><?php esc_html_e('Flipbook Preview', 'free-pdf-to-flipbook'); ?></h1>
+                <p><?php echo esc_html($file_name); ?></p>
+            </div>
+            <a class="button button-secondary" href="<?php echo esc_url(admin_url('admin.php?page=fptf-flipbook-converter')); ?>"><?php esc_html_e('Back to Flipbooks', 'free-pdf-to-flipbook'); ?></a>
+        </div>
+        <div class="fptf-preview-stage">
+            <?php echo fptf_render_flipbook_markup($pdf_url, true); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+        </div>
+    </div>
+    <style>
+        .fptf-preview-wrap { max-width: 1400px; }
+        .fptf-preview-header { display:flex; align-items:center; justify-content:space-between; gap:20px; margin:18px 0; }
+        .fptf-preview-header h1 { margin-bottom:4px; }
+        .fptf-preview-header p { margin:0; color:#646970; }
+        .fptf-preview-stage { background:#fff; border:1px solid #dcdcde; border-radius:12px; padding:18px; overflow:hidden; }
+        .fptf-preview-stage .fptf-magazine-viewport { min-height:720px; }
+    </style>
+    <?php
+}
 
 
 function fptf_enqueue_admin_media() {
     $screen = get_current_screen();
-    if ($screen && $screen->id === 'toplevel_page_fptf-flipbook-converter') {
+    if (!$screen) {
+        return;
+    }
+
+    if ($screen->id === 'toplevel_page_fptf-flipbook-converter') {
         wp_enqueue_media();
         wp_enqueue_script('fptf-admin-media', plugins_url('admin-media.js', __FILE__), array('jquery'), '3.1.0', true);
         wp_localize_script('fptf-admin-media', 'FPTF_ADMIN', array(
@@ -448,6 +531,26 @@ function fptf_enqueue_admin_media() {
             'premiumUrl' => admin_url('admin.php?page=fptf-premium'),
         ));
         wp_enqueue_style('fptf-admin-style', plugins_url('css/admin.css', __FILE__), array(), '3.1.0');
+    }
+
+    if ($screen->id === 'admin_page_fptf-flipbook-preview') {
+        wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.0');
+        wp_enqueue_style('fptf-premium', plugins_url('css/premium.css', __FILE__), array(), '3.1.0');
+        wp_enqueue_script('pdf-js', plugins_url('js/pdf.js', __FILE__), array(), '3.5.141', true);
+        wp_enqueue_script('jquery');
+        wp_enqueue_script('turn-js', plugins_url('js/turnV5.js', __FILE__), array('jquery'), '3.1.0', true);
+        wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.0', true);
+        wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '3.1.0', true);
+
+        $fptf_opts = get_option(FPTF_PREMIUM_OPTION, array());
+        wp_localize_script('fptf-premium', 'FPTF_PREMIUM', array(
+            'isPremium'       => fptf_premium_is_active() ? 1 : 0,
+            'logoUrl'         => isset($fptf_opts['logo_url']) ? esc_url($fptf_opts['logo_url']) : '',
+            'flipbookSelector'=> '.fptf-magazine',
+            'hideFreeBadge'   => !empty($fptf_opts['hide_free_badge']) ? 1 : 0,
+            'enableLogo'      => !empty($fptf_opts['enable_logo']) ? 1 : 0,
+            'showPagebar'     => !empty($fptf_opts['show_pagebar']) ? 1 : 0,
+        ));
     }
 }
 add_action('admin_enqueue_scripts', 'fptf_enqueue_admin_media');
