@@ -541,9 +541,9 @@ function fptfResizeBook(){
     const realTotal = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || totalPages;
     fptfSyncDisplayMode($book, Math.min(current, realTotal));
     // Read-back helps diagnose any unexpected host theme / Turn.js overrides.
-    if (fullscreen) console.debug('[FPTF 1.9.8] fullscreen resized', $book.turn('size'), {pageWidth: newPW, pageHeight: newPH});
+    if (fullscreen) console.debug('[FPTF 1.9.9] fullscreen resized', $book.turn('size'), {pageWidth: newPW, pageHeight: newPH});
   } catch (err) {
-    console.warn('[FPTF 1.9.8] Resize failed', err);
+    console.warn('[FPTF 1.9.9] Resize failed', err);
   }
 }
 fullscreenResizeHandler = fptfResizeBook;
@@ -1009,6 +1009,64 @@ fptfAlignPageLinks(pageContainer);
                     startY = e.clientY;
                 }
             });
+
+            // Mobile: once zoomed, touch gestures must pan the enlarged book.
+            // Turn.js otherwise consumes those touches as page-turn gestures.
+            // Keep the existing dblclick handler for entering/exiting zoom.
+            let touchPanIdentifier = null;
+            let touchPanX = 0;
+            let touchPanY = 0;
+            const isTouchPanTarget = function(target) {
+                return target && target.closest &&
+                    !!target.closest('.fptf-magazine .page') &&
+                    !target.closest('.pdf-link-overlay, .fptf-pdf-link-layer a, button, .right-arrow1, .left-arrow1');
+            };
+            const getPanTouch = function(event) {
+                const touches = event.changedTouches;
+                for (let i = 0; i < touches.length; i++) {
+                    if (touches[i].identifier === touchPanIdentifier) return touches[i];
+                }
+                return null;
+            };
+            viewport.addEventListener('touchstart', function(event) {
+                if (!zoomed || event.touches.length !== 1 || !isTouchPanTarget(event.target)) return;
+                const touch = event.touches[0];
+                touchPanIdentifier = touch.identifier;
+                touchPanX = touch.clientX;
+                touchPanY = touch.clientY;
+                dragging = true;
+                viewportElement.addClass('dragging');
+                // Do not preventDefault: synthesized clicks/double-taps must still work.
+                event.stopImmediatePropagation();
+            }, { capture: true, passive: true });
+            viewport.addEventListener('touchmove', function(event) {
+                if (!zoomed || touchPanIdentifier === null) return;
+                const touch = getPanTouch(event);
+                if (!touch) return;
+                // Don't let Safari scroll the document or Turn.js turn pages.
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                const dx = touch.clientX - touchPanX;
+                const dy = touch.clientY - touchPanY;
+                const currentLeft = parseFloat(flipbook.css('left')) || 0;
+                const currentTop = parseFloat(flipbook.css('top')) || 0;
+                flipbook.css({
+                    left: (currentLeft + dx) + 'px',
+                    top: (currentTop + dy) + 'px'
+                });
+                touchPanX = touch.clientX;
+                touchPanY = touch.clientY;
+            }, { capture: true, passive: false });
+            const finishTouchPan = function(event) {
+                if (touchPanIdentifier === null) return;
+                if (!getPanTouch(event)) return;
+                touchPanIdentifier = null;
+                dragging = false;
+                viewportElement.removeClass('dragging');
+                if (zoomed) event.stopImmediatePropagation();
+            };
+            viewport.addEventListener('touchend', finishTouchPan, { capture: true, passive: true });
+            viewport.addEventListener('touchcancel', finishTouchPan, { capture: true, passive: true });
 
             // Navigazione con le frecce
             viewportElement.find('.right-arrow1').on('click', function() {

@@ -4,7 +4,7 @@ Tags: flipbook, pdf viewer, pdf flipbook, brochure, catalog
 Requires at least: 5.0
 Tested up to: 7.0
 Requires PHP: 7.2
-Stable tag: 1.9.8
+Stable tag: 1.9.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,10 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 6. Premium branding options
 
 == Changelog ==
+
+= 1.9.9 =
+* Fixed one-finger panning of zoomed flipbook pages on iOS and Android; touches no longer trigger page turning while dragging a zoomed page.
+* Preserved double-tap zoom and existing desktop mouse dragging.
 
 = 1.9.8 =
 * Fix iPhone orientation changes: single page in portrait and double page in landscape.

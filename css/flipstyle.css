@@ -447,3 +447,10 @@
         padding: 12px 10px 48px !important;
     }
 }
+
+/* Allow touch panning of the enlarged book without scrolling the page. */
+.fptf-magazine-viewport.zoomed .fptf-magazine,
+.fptf-magazine-viewport.zoomed .page,
+.fptf-magazine-viewport.zoomed .page canvas {
+    touch-action: none;
+}

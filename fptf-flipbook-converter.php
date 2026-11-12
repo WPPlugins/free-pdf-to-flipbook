@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 1.9.8
+ * Version: 1.9.9
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
