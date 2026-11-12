@@ -11,9 +11,16 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!flipbookContainer) return;
 
         let fullscreenResizeHandler = null;
+        // iPhone Safari does not reliably support fullscreen on ordinary DOM
+        // elements. Do not show a control which cannot open the magazine.
+        const fptfIsIPhone = /iPhone|iPod/i.test(navigator.userAgent) ||
+            (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1 &&
+             Math.min(screen.width, screen.height) < 500);
+        const fptfFullscreenSupported = !fptfIsIPhone &&
+            !!(viewport.requestFullscreen || viewport.webkitRequestFullscreen);
         // Fullscreen control for each flipbook (Free and Premium).
         // The button remains inside the fullscreen element so it can also exit.
-        if (!viewport.querySelector('.fptf-fullscreen-btn')) {
+        if (fptfFullscreenSupported && !viewport.querySelector('.fptf-fullscreen-btn')) {
             const fsButton = document.createElement('button');
             fsButton.type = 'button';
             fsButton.className = 'fptf-fullscreen-btn';
@@ -92,16 +99,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
 function fptfIsSingle() {
-  // Mobile/tablet in portrait: sempre single page automatico.
-  if (window.innerWidth < 468 || window.matchMedia('(orientation: portrait)').matches) {
-    return true;
+  // On phones the physical orientation governs the spread. Do not rely only
+  // on innerWidth < 468: landscape iPhone widths are often much larger.
+  const mobileDevice = /iPhone|iPod|Android/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 820);
+  const portrait = window.matchMedia('(orientation: portrait)').matches;
+  if (mobileDevice && portrait) return true;
+  if (mobileDevice && !portrait) {
+    // Honour an explicit admin single-page configuration even in landscape.
+    return String(fptfFlipbookData.pageMode || 'double') === 'single';
   }
-
-  // Desktop: usa la scelta salvata in admin.
-  const adminPageMode = fptfFlipbookData.pageMode ? String(fptfFlipbookData.pageMode) : 'double';
-  return adminPageMode === 'single';
+  if (window.innerWidth < 468) return true;
+  return String(fptfFlipbookData.pageMode || 'double') === 'single';
 }
-
 
 function fptfApplyArrowStyle(viewport) {
   if (!viewport || !fptfFlipbookData) return;
@@ -259,8 +269,13 @@ function fptfAlignPageLinks(pageElement) {
                 $wrap.toggleClass('fptf-last-page-single', current >= total && isDesktopDouble);
                 $wrap.toggleClass('fptf-first-page-single', current === 1 && isDesktopDouble);
             }
-            $book.turn('display', shouldSingle ? 'single' : 'double');
-            if (isDesktopDouble) { setTimeout(function(){ fptfKeepBookSize($book); }, 0); }
+            const targetDisplay = shouldSingle ? 'single' : 'double';
+            if ($book.turn('display') !== targetDisplay) {
+                $book.turn('stop');
+                $book.turn('display', targetDisplay);
+                // 'display' changes Turn.js page wrappers. The resize handler
+                // must then size the book for the NEW number of columns.
+            }
             if (current >= total) { setTimeout(function(){ fptfCleanupGeneratedBlankPages($book); }, 0); }
         } catch (e) {}
     }
@@ -464,6 +479,15 @@ function fptfResizeBook(){
                      document.webkitFullscreenElement === flipbookViewport;
   const isSingleNow = fptfIsSingle();
   const columns = isSingleNow ? 1 : 2;
+  const desiredDisplay = isSingleNow ? 'single' : 'double';
+  let modeChanged = false;
+  try {
+    if ($book.turn('display') !== desiredDisplay) {
+      $book.turn('stop');
+      $book.turn('display', desiredDisplay);
+      modeChanged = true;
+    }
+  } catch (err) { console.warn('[FPTF] iOS display switch failed', err); return; }
   let cw = fptfGetAvailableWidth(flipbookViewport);
   let availableHeight = Number.POSITIVE_INFINITY;
 
@@ -506,18 +530,36 @@ function fptfResizeBook(){
     // Turn.js owns both the book and the page wrappers: resize through its API.
     $book.turn('size', bookW, newPH);
     fptfSetFixedBookMetrics($book, newPW, newPH, !isSingleNow);
+    // Force Turn.js to update its page wrappers after switching between
+    // single and double. Otherwise iOS Safari may leave the right side blank.
+    if (modeChanged) {
+      $book.turn('update');
+      const restoredPage = Math.max(1, $book.turn('page') || 1);
+      $book.turn('page', restoredPage);
+    }
     const current = $book.turn('page') || 1;
     const realTotal = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || totalPages;
     fptfSyncDisplayMode($book, Math.min(current, realTotal));
     // Read-back helps diagnose any unexpected host theme / Turn.js overrides.
-    if (fullscreen) console.debug('[FPTF 1.9.7] fullscreen resized', $book.turn('size'), {pageWidth: newPW, pageHeight: newPH});
+    if (fullscreen) console.debug('[FPTF 1.9.8] fullscreen resized', $book.turn('size'), {pageWidth: newPW, pageHeight: newPH});
   } catch (err) {
-    console.warn('[FPTF 1.9.7] Resize failed', err);
+    console.warn('[FPTF 1.9.8] Resize failed', err);
   }
 }
 fullscreenResizeHandler = fptfResizeBook;
 
-window.addEventListener('resize', fptfDebounce(fptfResizeBook));
+// Safari changes the viewport size asynchronously after rotation. Run an
+// immediate resize and several settled-frame resizes (not just a debounce).
+let orientationTimer = null;
+function fptfOnViewportChange() {
+  clearTimeout(orientationTimer);
+  requestAnimationFrame(function(){ requestAnimationFrame(fptfResizeBook); });
+  orientationTimer = setTimeout(fptfResizeBook, 180);
+  setTimeout(fptfResizeBook, 450);
+}
+window.addEventListener('resize', fptfDebounce(fptfResizeBook, 100));
+window.addEventListener('orientationchange', fptfOnViewportChange);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fptfDebounce(fptfResizeBook, 130));
                               
                               
                             }

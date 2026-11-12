@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 1.9.7
+ * Version: 1.9.8
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
@@ -372,7 +372,7 @@ document.addEventListener('click', async function(e){
 
 // Carica CSS nel frontend
 function fptf_enqueue_styles() {
-    wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.7');
+    wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.8');
 }
 add_action('wp_enqueue_scripts', 'fptf_enqueue_styles'); //  Carica nel frontend
 
@@ -392,7 +392,7 @@ function fptf_enqueue_scripts() {
     wp_enqueue_script('pdf-js', plugins_url('js/pdf.js', __FILE__), array(), '3.5.141', true);
     wp_enqueue_script('jquery');
     wp_enqueue_script('turn-js', plugins_url('js/turnV5.js', __FILE__), array('jquery'), '3.1.0', true);
-    wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.7', true);
+    wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.8', true);
 
     wp_enqueue_style('fptf-premium', plugins_url('css/premium.css', __FILE__), array(), '3.1.0');
     wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '3.1.0', true);
@@ -534,12 +534,12 @@ function fptf_enqueue_admin_media() {
     }
 
     if ($screen->id === 'admin_page_fptf-flipbook-preview') {
-        wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.7');
+        wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.8');
         wp_enqueue_style('fptf-premium', plugins_url('css/premium.css', __FILE__), array(), '3.1.0');
         wp_enqueue_script('pdf-js', plugins_url('js/pdf.js', __FILE__), array(), '3.5.141', true);
         wp_enqueue_script('jquery');
         wp_enqueue_script('turn-js', plugins_url('js/turnV5.js', __FILE__), array('jquery'), '3.1.0', true);
-        wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.7', true);
+        wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.8', true);
         wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '3.1.0', true);
 
         $fptf_opts = get_option(FPTF_PREMIUM_OPTION, array());

@@ -4,7 +4,7 @@ Tags: flipbook, pdf viewer, pdf flipbook, brochure, catalog
 Requires at least: 5.0
 Tested up to: 7.0
 Requires PHP: 7.2
-Stable tag: 1.9.7
+Stable tag: 1.9.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,7 +33,7 @@ The flipbook is rendered locally on your WordPress site using the bundled PDF.js
 * Clickable internal and external PDF links
 * Smooth page-turn animation
 * Zoom and drag support
-* Built-in fullscreen button (Free and Premium), with multilingual labels and Esc to exit
+* Built-in fullscreen button on supported browsers (hidden on iPhone Safari), with multilingual labels and Esc to exit
 * Previous and next navigation arrows
 * Page counter and quick page jump
 * Support for multiple flipbooks on the same page
@@ -132,6 +132,11 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 6. Premium branding options
 
 == Changelog ==
+
+= 1.9.8 =
+* Fix iPhone orientation changes: single page in portrait and double page in landscape.
+* Synchronize Turn.js display and size to prevent empty right-hand pages or squeezed spreads after rotation.
+* Hide fullscreen button on iPhone where fullscreen for arbitrary HTML elements is unreliable.
 
 = 1.9.7 =
 * Fix link hotspot alignment in fullscreen and during page turns: attach PDF annotation hotspots to a dedicated canvas-sized transparent overlay and use normalized percentage coordinates.
