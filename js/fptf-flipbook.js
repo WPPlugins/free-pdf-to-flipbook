@@ -10,6 +10,80 @@ document.addEventListener('DOMContentLoaded', function() {
         const flipbookContainer = viewport.querySelector('.fptf-magazine');
         if (!flipbookContainer) return;
 
+        let fullscreenResizeHandler = null;
+        // Fullscreen control for each flipbook (Free and Premium).
+        // The button remains inside the fullscreen element so it can also exit.
+        if (!viewport.querySelector('.fptf-fullscreen-btn')) {
+            const fsButton = document.createElement('button');
+            fsButton.type = 'button';
+            fsButton.className = 'fptf-fullscreen-btn';
+            const language = (document.documentElement.lang || '').toLowerCase();
+            const translations = {
+                it: ['Visualizza a schermo intero', 'Esci dallo schermo intero'],
+                de: ['Magazin im Vollbildmodus anzeigen', 'Vollbildmodus beenden'],
+                fr: ['Afficher en plein écran', 'Quitter le plein écran'],
+                es: ['Ver en pantalla completa', 'Salir de pantalla completa'],
+                pt: ['Ver em tela cheia', 'Sair da tela cheia'],
+                en: ['View magazine in fullscreen mode', 'Exit fullscreen mode']
+            };
+            const labels = translations[language.split('-')[0]] || translations.en;
+            fsButton.setAttribute('aria-label', labels[0]);
+            fsButton.setAttribute('title', labels[0]);
+            fsButton.setAttribute('aria-pressed', 'false');
+            const icon = document.createElement('span');
+            icon.className = 'fptf-fullscreen-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            const label = document.createElement('span');
+            label.className = 'fptf-fullscreen-label';
+            label.textContent = labels[0];
+            fsButton.append(icon, label);
+            // Keep the control in its own row outside the viewport in normal mode.
+            // This prevents collisions with the premium page navigation and branding.
+            const fsActions = document.createElement('div');
+            fsActions.className = 'fptf-fullscreen-actions';
+            viewport.insertAdjacentElement('afterend', fsActions);
+            fsActions.appendChild(fsButton);
+
+            const updateFullscreenButton = function() {
+                const active = document.fullscreenElement === viewport || document.webkitFullscreenElement === viewport;
+                // Only elements inside the fullscreen root can remain visible.
+                // Restore the separate toolbar immediately after leaving fullscreen.
+                if (active && fsButton.parentNode !== viewport) {
+                    viewport.appendChild(fsButton);
+                } else if (!active && fsButton.parentNode !== fsActions) {
+                    fsActions.appendChild(fsButton);
+                }
+                fsButton.classList.toggle('fptf-fullscreen-active', active);
+                fsButton.setAttribute('aria-pressed', String(active));
+                fsButton.setAttribute('aria-label', labels[active ? 1 : 0]);
+                fsButton.title = labels[active ? 1 : 0];
+                label.textContent = labels[active ? 1 : 0];
+                // Resize this book only, after fullscreen layout is applied.
+                // A global window resize can race with Turn.js page transitions.
+                if (fullscreenResizeHandler) {
+                    requestAnimationFrame(function() {
+                        requestAnimationFrame(fullscreenResizeHandler);
+                    });
+                    setTimeout(fullscreenResizeHandler, 120);
+                    setTimeout(fullscreenResizeHandler, 350);
+                }
+            };
+            document.addEventListener('fullscreenchange', updateFullscreenButton);
+            document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+            fsButton.addEventListener('click', function() {
+                const active = document.fullscreenElement === viewport || document.webkitFullscreenElement === viewport;
+                const operation = active
+                    ? (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen && document.webkitExitFullscreen())
+                    : (viewport.requestFullscreen ? viewport.requestFullscreen() : viewport.webkitRequestFullscreen && viewport.webkitRequestFullscreen());
+                if (operation && typeof operation.catch === 'function') {
+                    operation.catch(function(error) {
+                        updateFullscreenButton();
+                        console.warn('Flipbook fullscreen unavailable:', error);
+                    });
+                }
+            });
+        }
+
         let fptfFlipbookData = {};
         try {
             fptfFlipbookData = JSON.parse(viewport.getAttribute('data-fptf-config') || '{}');
@@ -115,6 +189,29 @@ function fptfFitCanvasInsidePage(pageElement, canvasElement, pageW, pageH) {
     pageElement.style.overflow = 'hidden';
     pageElement.style.backgroundColor = '#fff';
   }
+}
+
+
+// Reposition PDF annotation overlays against the actual, fitted canvas.
+// Overlay coordinates are stored as normalized PDF-viewport fractions so
+// fullscreen scaling, canvas centering and subsequent resizes use one origin.
+function fptfAlignPageLinks(pageElement) {
+  if (!pageElement) return;
+  const canvas = pageElement.querySelector('canvas');
+  if (!canvas) return;
+  const canvasW = parseFloat(canvas.style.width) || canvas.getBoundingClientRect().width;
+  const canvasH = parseFloat(canvas.style.height) || canvas.getBoundingClientRect().height;
+  const canvasX = parseFloat(canvas.style.left) || 0;
+  const canvasY = parseFloat(canvas.style.top) || 0;
+  if (!(canvasW > 0 && canvasH > 0)) return;
+  pageElement.querySelectorAll('.pdf-link-overlay[data-fptf-link-rect]').forEach(link => {
+    const coords = link.dataset.fptfLinkRect.split(',').map(Number);
+    if (coords.length !== 4 || coords.some(v => !Number.isFinite(v))) return;
+    link.style.left = (canvasX + coords[0] * canvasW) + 'px';
+    link.style.top = (canvasY + coords[1] * canvasH) + 'px';
+    link.style.width = (coords[2] * canvasW) + 'px';
+    link.style.height = (coords[3] * canvasH) + 'px';
+  });
 }
 
 
@@ -309,6 +406,7 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
                                     fptfSyncDisplayMode($flipbook, 1);
                                     $flipbook.bind('turning', function(e, page){ fptfSyncDisplayMode($flipbook, page); });
                                     $flipbook.bind('turned', function(e, page){
+                                        if (document.fullscreenElement === flipbookViewport) setTimeout(fptfResizeBook, 0);
                                         fptfSyncDisplayMode($flipbook, page);
                                         try {
                                             const total = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || ($flipbook.turn('pages') || 0);
@@ -340,48 +438,72 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
 function fptfDebounce(fn, t=120){ let id; return () => { clearTimeout(id); id = setTimeout(fn, t); }; }
 
 function fptfResizeBook(){
-  const currentPageNum = (typeof jQuery !== 'undefined' && jQuery(flipbook).turn) ? jQuery(flipbook).turn('page') : 1;
-  const totalBookPages = (typeof jQuery !== 'undefined' && jQuery(flipbook).turn) ? jQuery(flipbook).turn('pages') : totalPages;
-  const cw = fptfGetAvailableWidth(flipbookViewport);
+  if (typeof jQuery === 'undefined' || typeof jQuery.fn.turn !== 'function') return;
+  const $book = jQuery(flipbookContainer);
+  if (!$book.length) return;
+  // Do not rely on Turn.js private data flags (done/opts): different builds
+  // initialize them at different points and an early return silently prevents
+  // fullscreen resizing. Query the public API instead.
+  let currentSize;
+  try { currentSize = $book.turn('size'); } catch (err) { return; }
+  if (!currentSize || !currentSize.width || !currentSize.height) return;
+
+  const fullscreen = document.fullscreenElement === flipbookViewport ||
+                     document.webkitFullscreenElement === flipbookViewport;
   const isSingleNow = fptfIsSingle();
   const columns = isSingleNow ? 1 : 2;
+  let cw = fptfGetAvailableWidth(flipbookViewport);
+  let availableHeight = Number.POSITIVE_INFINITY;
 
-  // usa le dimensioni "pixel" del primo canvas come base
-  const firstCanvas = flipbook.querySelector('canvas');
-  if(!firstCanvas) return;
+  if (fullscreen) {
+    const cs = window.getComputedStyle(flipbookViewport);
+    const rect = flipbookViewport.getBoundingClientRect();
+    const px = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const py = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    // Allow room for navigation arrows and top-right Exit button.
+    cw = Math.max(120, rect.width - px - (rect.width > 700 ? 116 : 18));
+    availableHeight = Math.max(120, rect.height - py - 20);
+  }
+
+  const reference = loadedPages.find(p => p && p.querySelector('canvas'));
+  const firstCanvas = reference ? reference.querySelector('canvas') : flipbookContainer.querySelector('canvas');
+  if (!firstCanvas || !firstCanvas.width || !firstCanvas.height) return;
 
   const origW = firstCanvas.width;
   const origH = firstCanvas.height;
+  const scale = Math.min(cw / (origW * columns), availableHeight / origH);
+  if (!Number.isFinite(scale) || scale <= 0) return;
+  const newPW = Math.max(1, Math.floor(origW * scale));
+  const newPH = Math.max(1, Math.floor(origH * scale));
 
-  const newScale = cw / (origW * columns);
-  const newPW = origW * newScale;
-  const newPH = origH * newScale;
-
-  // ridimensiona tutti i wrapper e adatta ogni canvas senza tagliare PDF con formati non standard
-  flipbook.querySelectorAll('.page').forEach(p => {
-    p.style.width  = newPW +'px';
-    p.style.height = newPH +'px';
+  // Fit every canvas first, then derive overlay positions directly from the
+  // fitted canvas (including letterbox offsets). Do not scale old link rectangles:
+  // their origins can change when the page is centered inside the new page box.
+  loadedPages.forEach(p => {
+    if (!p) return;
+    p.style.width = newPW + 'px';
+    p.style.height = newPH + 'px';
     p.style.overflow = 'hidden';
-    const c = p.querySelector('canvas');
-    if(c){
-      fptfFitCanvasInsidePage(p, c, newPW, newPH);
-    }
+    const canvas = p.querySelector('canvas');
+    if (canvas) fptfFitCanvasInsidePage(p, canvas, newPW, newPH);
+    fptfAlignPageLinks(p);
   });
 
-  // ridimensiona turn - usa jQuery solo se disponibile
-  const isDesktopDouble = !fptfIsSingle();
-  const bw = isDesktopDouble ? newPW*2 : newPW;
-  if (typeof jQuery !== 'undefined' && jQuery(flipbook).turn) {
-    const $book = jQuery(flipbook);
-    fptfSetFixedBookMetrics($book, newPW, newPH, isDesktopDouble);
-    $book.turn('size', bw, newPH);
-    try {
-      const current = $book.turn('page') || 1;
-      const realTotal = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || totalPages;
-      fptfSyncDisplayMode($book, current >= realTotal ? realTotal : current);
-    } catch(e) {}
+  const bookW = newPW * columns;
+  try {
+    // Turn.js owns both the book and the page wrappers: resize through its API.
+    $book.turn('size', bookW, newPH);
+    fptfSetFixedBookMetrics($book, newPW, newPH, !isSingleNow);
+    const current = $book.turn('page') || 1;
+    const realTotal = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || totalPages;
+    fptfSyncDisplayMode($book, Math.min(current, realTotal));
+    // Read-back helps diagnose any unexpected host theme / Turn.js overrides.
+    if (fullscreen) console.debug('[FPTF 1.9.6] fullscreen resized', $book.turn('size'), {pageWidth: newPW, pageHeight: newPH});
+  } catch (err) {
+    console.warn('[FPTF 1.9.6] Resize failed', err);
   }
 }
+fullscreenResizeHandler = fptfResizeBook;
 
 window.addEventListener('resize', fptfDebounce(fptfResizeBook));
                               
@@ -594,6 +716,15 @@ console.log(`Link ${type} pagina ${pageNum}:`, {
                 // Crea l'elemento del link
                 const linkElement = document.createElement('div');
                 linkElement.className = 'pdf-link-overlay';
+                // Store the PDF annotation rectangle in normalized rendered-
+                // viewport coordinates. This is independent of page size and
+                // handles fullscreen plus PDFs with mixed page proportions.
+                linkElement.dataset.fptfLinkRect = [
+                    left / viewportRender.width,
+                    top / viewportRender.height,
+                    width / viewportRender.width,
+                    height / viewportRender.height
+                ].join(',');
                 linkElement.setAttribute('data-link-type', type);
                 linkElement.setAttribute('data-page', pageNum);
                 linkElement.setAttribute('data-premium', isPremium ? 'true' : 'false');
@@ -689,6 +820,7 @@ console.log(`Link ${type} pagina ${pageNum}:`, {
 
                 // Aggiungi al container della pagina
                 pageContainer.appendChild(linkElement);
+                fptfAlignPageLinks(pageContainer);
             }
 
             // Alert piccolo tipo tooltip

@@ -2,9 +2,9 @@
 Contributors: OnoDev77
 Tags: flipbook, pdf viewer, pdf flipbook, brochure, catalog
 Requires at least: 5.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.2
-Stable tag: 1.8
+Stable tag: 1.9.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,7 @@ The flipbook is rendered locally on your WordPress site using the bundled PDF.js
 * Clickable internal and external PDF links
 * Smooth page-turn animation
 * Zoom and drag support
+* Built-in fullscreen button (Free and Premium), with multilingual labels and Esc to exit
 * Previous and next navigation arrows
 * Page counter and quick page jump
 * Support for multiple flipbooks on the same page
@@ -131,6 +132,41 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 6. Premium branding options
 
 == Changelog ==
+
+= 1.9.6 =
+* Fix link hotspots misaligned in fullscreen: calculate their positions from normalized PDF annotation coordinates and the actual fitted canvas, including centering offsets.
+* Reposition links on every resize and when links are loaded asynchronously, without changing fullscreen sizing or turn navigation.
+
+= 1.9.5 =
+* Fix fullscreen page resize: use Turn.js public size API, recalculate PDF canvases after fullscreen layout, and keep link overlays aligned.
+* Reapply fullscreen dimensions after transitions and prevent stale cached scripts.
+
+
+= 1.9.4 =
+* Fix fullscreen pages staying at embedded size: TurnV5 initializes via data().opts/data().done, not data('turn'); resize now executes correctly.
+* Retain proportional fit by viewport width and height, and update versioned JS/CSS URLs to avoid stale assets.
+
+= 1.9.3 =
+* Use actual fullscreen viewport dimensions instead of the embedded post container width, so the magazine fills the available screen while preserving page proportions.
+* Force the inner container to expand in fullscreen, including themes with max-width constraints.
+* Move Exit fullscreen to the top-right, away from the Premium pagination controls at the bottom-right.
+* Keep the embedded layout unchanged.
+
+
+= 1.9.2 =
+* Fit fullscreen pages to both available width and height, preventing cropped lower content.
+* Keep a stable reference page for all resizing, avoiding inconsistent page scaling during page turns.
+* Refit all pages, including those temporarily detached by Turn.js, on fullscreen enter/exit.
+* Preserve original embedded flipbook layout and fullscreen button placement.
+
+= 1.9.1 =
+* Moved the fullscreen button below the flipbook in a dedicated row, avoiding overlap with Premium page controls and branding.
+* Kept the fullscreen exit control visible inside the fullscreen viewport.
+
+= 1.9 =
+* Added a built-in fullscreen toggle to each flipbook (Free and Premium).
+* Added localized fullscreen labels and automatic fullscreen state updates.
+
 
 = 1.8 =
 
