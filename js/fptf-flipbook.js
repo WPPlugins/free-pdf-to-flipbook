@@ -541,9 +541,9 @@ function fptfResizeBook(){
     const realTotal = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || totalPages;
     fptfSyncDisplayMode($book, Math.min(current, realTotal));
     // Read-back helps diagnose any unexpected host theme / Turn.js overrides.
-    if (fullscreen) console.debug('[FPTF 1.9.9] fullscreen resized', $book.turn('size'), {pageWidth: newPW, pageHeight: newPH});
+    if (fullscreen) console.debug('[FPTF 2.0] fullscreen resized', $book.turn('size'), {pageWidth: newPW, pageHeight: newPH});
   } catch (err) {
-    console.warn('[FPTF 1.9.9] Resize failed', err);
+    console.warn('[FPTF 2.0] Resize failed', err);
   }
 }
 fullscreenResizeHandler = fptfResizeBook;
@@ -940,7 +940,8 @@ fptfAlignPageLinks(pageContainer);
             var viewportElement = jQuery(viewport);
             var flipbook = jQuery(flipbookContainer);
 
-            flipbook.on('dblclick', '.page', function(e) {
+            let lastTouchZoomToggle = 0;
+            function togglePageZoom(e) {
                 // Evita lo zoom se si clicca su un link
                 if ($(e.target).hasClass('pdf-link-overlay') || $(e.target).closest('.pdf-link-overlay').length > 0) {
                     return;
@@ -971,6 +972,15 @@ fptfAlignPageLinks(pageContainer);
                     viewportElement.removeClass('zoomed dragging');
                     zoomed = false;
                 }
+            }
+            flipbook.on('dblclick', '.page', function(e) {
+                // iOS may also produce a synthetic dblclick after our explicit
+                // touch double-tap. Do not toggle twice and re-enter zoom.
+                if (Date.now() - lastTouchZoomToggle < 700) {
+                    e.preventDefault();
+                    return;
+                }
+                togglePageZoom(e);
             });
 
             viewportElement.on('mousedown', '.page', function(e) {
@@ -1016,9 +1026,15 @@ fptfAlignPageLinks(pageContainer);
             let touchPanIdentifier = null;
             let touchPanX = 0;
             let touchPanY = 0;
+            let touchStartX = 0;
+            let touchStartY = 0;
+            let touchDidMove = false;
+            let previousTapTime = 0;
+            let previousTapX = 0;
+            let previousTapY = 0;
             const isTouchPanTarget = function(target) {
                 return target && target.closest &&
-                    !!target.closest('.fptf-magazine .page') &&
+                    !!target.closest('.page') &&
                     !target.closest('.pdf-link-overlay, .fptf-pdf-link-layer a, button, .right-arrow1, .left-arrow1');
             };
             const getPanTouch = function(event) {
@@ -1034,9 +1050,13 @@ fptfAlignPageLinks(pageContainer);
                 touchPanIdentifier = touch.identifier;
                 touchPanX = touch.clientX;
                 touchPanY = touch.clientY;
+                touchStartX = touch.clientX;
+                touchStartY = touch.clientY;
+                touchDidMove = false;
                 dragging = true;
                 viewportElement.addClass('dragging');
-                // Do not preventDefault: synthesized clicks/double-taps must still work.
+                // touch-action:none on the zoomed viewport prevents native page scroll
+                // without cancelling synthetic clicks needed to exit with double tap.
                 event.stopImmediatePropagation();
             }, { capture: true, passive: true });
             viewport.addEventListener('touchmove', function(event) {
@@ -1048,6 +1068,12 @@ fptfAlignPageLinks(pageContainer);
                 event.stopImmediatePropagation();
                 const dx = touch.clientX - touchPanX;
                 const dy = touch.clientY - touchPanY;
+                if (Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY) > 12) {
+                    touchDidMove = true;
+                    previousTapTime = 0;
+                }
+                // A tap (as opposed to a drag) must never shift the book.
+                if (!touchDidMove) return;
                 const currentLeft = parseFloat(flipbook.css('left')) || 0;
                 const currentTop = parseFloat(flipbook.css('top')) || 0;
                 flipbook.css({
@@ -1060,12 +1086,39 @@ fptfAlignPageLinks(pageContainer);
             const finishTouchPan = function(event) {
                 if (touchPanIdentifier === null) return;
                 if (!getPanTouch(event)) return;
+                const touch = getPanTouch(event);
+                const wasTap = event.type === 'touchend' && !touchDidMove &&
+                    Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY) < 12;
                 touchPanIdentifier = null;
                 dragging = false;
                 viewportElement.removeClass('dragging');
                 if (zoomed) event.stopImmediatePropagation();
+
+                if (!wasTap) {
+                    previousTapTime = 0;
+                    return;
+                }
+                const now = Date.now();
+                const isDoubleTap = previousTapTime > 0 && now - previousTapTime < 380 &&
+                    Math.hypot(touch.clientX - previousTapX, touch.clientY - previousTapY) < 45;
+                if (isDoubleTap) {
+                    previousTapTime = 0;
+                    // Explicitly handle exit zoom on iOS: touch capture blocks
+                    // Turn.js and Safari does not reliably synthesize dblclick.
+                    event.preventDefault();
+                    lastTouchZoomToggle = now;
+                    togglePageZoom({
+                        target: event.target,
+                        pageX: touch.pageX,
+                        pageY: touch.pageY
+                    });
+                } else {
+                    previousTapTime = now;
+                    previousTapX = touch.clientX;
+                    previousTapY = touch.clientY;
+                }
             };
-            viewport.addEventListener('touchend', finishTouchPan, { capture: true, passive: true });
+            viewport.addEventListener('touchend', finishTouchPan, { capture: true, passive: false });
             viewport.addEventListener('touchcancel', finishTouchPan, { capture: true, passive: true });
 
             // Navigazione con le frecce

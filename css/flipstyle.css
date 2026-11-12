@@ -454,3 +454,13 @@
 .fptf-magazine-viewport.zoomed .page canvas {
     touch-action: none;
 }
+
+/* 1.9.10: In zoom mode, only the flipbook captures touch panning.
+   On unzoomed view the document can scroll normally. Safari decides
+   scroll ownership at touchstart, so setting this on the viewport is essential. */
+.fptf-magazine-viewport.zoomed {
+    touch-action: none !important;
+    -webkit-user-select: none;
+    user-select: none;
+    overscroll-behavior: contain;
+}

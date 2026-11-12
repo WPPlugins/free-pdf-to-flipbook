@@ -4,7 +4,7 @@ Tags: flipbook, pdf viewer, pdf flipbook, brochure, catalog
 Requires at least: 5.0
 Tested up to: 7.0
 Requires PHP: 7.2
-Stable tag: 1.9.9
+Stable tag: 2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,21 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 6. Premium branding options
 
 == Changelog ==
+
+= 2.0.1 =
+* Fixed iPhone zoom exit: a second double-tap now explicitly resets zoom even when Safari does not dispatch a dblclick after touch panning.
+* Preserved one-finger zoom panning, desktop drag, mobile orientation and fullscreen behavior.
+
+
+= 2.0 =
+* Version 2.0 release, including the fullscreen, responsive orientation, PDF link positioning, and mobile zoom/panning enhancements introduced in the 1.9.x series.
+* No functional changes to the 1.9.10 implementation.
+
+
+= 1.9.10 =
+* Fixed mobile touch panning while zoomed: prevent the surrounding WordPress page from scrolling when dragging within the enlarged flipbook.
+* Normal page scrolling remains enabled outside the flipbook and when zoom is off.
+* Improved touch target handling and refreshed JavaScript/CSS asset versions.
 
 = 1.9.9 =
 * Fixed one-finger panning of zoomed flipbook pages on iOS and Android; touches no longer trigger page turning while dragging a zoomed page.
