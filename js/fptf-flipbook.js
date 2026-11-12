@@ -192,26 +192,38 @@ function fptfFitCanvasInsidePage(pageElement, canvasElement, pageW, pageH) {
 }
 
 
-// Reposition PDF annotation overlays against the actual, fitted canvas.
-// Overlay coordinates are stored as normalized PDF-viewport fractions so
-// fullscreen scaling, canvas centering and subsequent resizes use one origin.
+// PDF link hitboxes share a coordinate system with the rendered canvas.
+// A dedicated layer is positioned exactly over the canvas; individual
+// annotations use percentages of the PDF viewport (rather than stale pixels).
+function fptfGetLinkLayer(pageElement) {
+  if (!pageElement) return null;
+  let layer = Array.from(pageElement.children).find(el => el.classList && el.classList.contains('fptf-pdf-link-layer'));
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'fptf-pdf-link-layer';
+    layer.style.position = 'absolute';
+    layer.style.pointerEvents = 'none';
+    layer.style.overflow = 'visible';
+    layer.style.zIndex = '100';
+    pageElement.appendChild(layer);
+  }
+  return layer;
+}
+
 function fptfAlignPageLinks(pageElement) {
   if (!pageElement) return;
   const canvas = pageElement.querySelector('canvas');
   if (!canvas) return;
-  const canvasW = parseFloat(canvas.style.width) || canvas.getBoundingClientRect().width;
-  const canvasH = parseFloat(canvas.style.height) || canvas.getBoundingClientRect().height;
-  const canvasX = parseFloat(canvas.style.left) || 0;
-  const canvasY = parseFloat(canvas.style.top) || 0;
-  if (!(canvasW > 0 && canvasH > 0)) return;
-  pageElement.querySelectorAll('.pdf-link-overlay[data-fptf-link-rect]').forEach(link => {
-    const coords = link.dataset.fptfLinkRect.split(',').map(Number);
-    if (coords.length !== 4 || coords.some(v => !Number.isFinite(v))) return;
-    link.style.left = (canvasX + coords[0] * canvasW) + 'px';
-    link.style.top = (canvasY + coords[1] * canvasH) + 'px';
-    link.style.width = (coords[2] * canvasW) + 'px';
-    link.style.height = (coords[3] * canvasH) + 'px';
-  });
+  const layer = fptfGetLinkLayer(pageElement);
+  // The canvas and its annotation layer are siblings with the same containing
+  // block. This also works for detached Turn.js pages in loadedPages.
+  const width = parseFloat(canvas.style.width) || canvas.getBoundingClientRect().width;
+  const height = parseFloat(canvas.style.height) || canvas.getBoundingClientRect().height;
+  if (!(width > 0 && height > 0)) return;
+  layer.style.left = canvas.style.left || '0px';
+  layer.style.top = canvas.style.top || '0px';
+  layer.style.width = width + 'px';
+  layer.style.height = height + 'px';
 }
 
 
@@ -498,9 +510,9 @@ function fptfResizeBook(){
     const realTotal = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || totalPages;
     fptfSyncDisplayMode($book, Math.min(current, realTotal));
     // Read-back helps diagnose any unexpected host theme / Turn.js overrides.
-    if (fullscreen) console.debug('[FPTF 1.9.6] fullscreen resized', $book.turn('size'), {pageWidth: newPW, pageHeight: newPH});
+    if (fullscreen) console.debug('[FPTF 1.9.7] fullscreen resized', $book.turn('size'), {pageWidth: newPW, pageHeight: newPH});
   } catch (err) {
-    console.warn('[FPTF 1.9.6] Resize failed', err);
+    console.warn('[FPTF 1.9.7] Resize failed', err);
   }
 }
 fullscreenResizeHandler = fptfResizeBook;
@@ -691,40 +703,23 @@ const top    = Math.min(vy1, vy2);
 const width  = Math.abs(vx2 - vx1);
 const height = Math.abs(vy2 - vy1);
 
-// Use the actual canvas CSS size/offset for this page.
-// This keeps links correctly positioned when there are multiple flipbooks
-// and when pages with non-standard dimensions are fitted inside a uniform page box.
-const canvasForPage = pageContainer.querySelector('canvas');
-const canvasScaleX = canvasForPage ? ((parseFloat(canvasForPage.style.width) || canvasForPage.offsetWidth || canvasForPage.width) / (canvasForPage.width || viewportRender.width || 1)) : scaleFactor;
-const canvasScaleY = canvasForPage ? ((parseFloat(canvasForPage.style.height) || canvasForPage.offsetHeight || canvasForPage.height) / (canvasForPage.height || viewportRender.height || 1)) : scaleFactor;
-const canvasOffsetX = canvasForPage ? (parseFloat(canvasForPage.style.left) || 0) : 0;
-const canvasOffsetY = canvasForPage ? (parseFloat(canvasForPage.style.top) || 0) : 0;
-const linkX = canvasOffsetX + (left * canvasScaleX);
-const linkY = canvasOffsetY + (top * canvasScaleY);
-const linkWidth = width * canvasScaleX;
-const linkHeight = height * canvasScaleY;
-
-console.log(`Link ${type} pagina ${pageNum}:`, {
-  target: type === 'external' ? target : `pagina ${resolvedPage}`,
-  pdfRect: rect,
-  viewportCoords: { left, top, width, height },
-  scaledCoords: { x: linkX, y: linkY, w: linkWidth, h: linkHeight },
-  scaleFactor: scaleFactor
-});
-
+// Viewport coordinates are converted to percentages of the original PDF
+// canvas, not pixel positions that become invalid after fullscreen resize.
+const normalized = [
+  left / viewportRender.width,
+  top / viewportRender.height,
+  width / viewportRender.width,
+  height / viewportRender.height
+];
+if (normalized.some(v => !Number.isFinite(v))) return;
+const linkLayer = fptfGetLinkLayer(pageContainer);
+if (!linkLayer) return;
+fptfAlignPageLinks(pageContainer);
 
                 // Crea l'elemento del link
                 const linkElement = document.createElement('div');
                 linkElement.className = 'pdf-link-overlay';
-                // Store the PDF annotation rectangle in normalized rendered-
-                // viewport coordinates. This is independent of page size and
-                // handles fullscreen plus PDFs with mixed page proportions.
-                linkElement.dataset.fptfLinkRect = [
-                    left / viewportRender.width,
-                    top / viewportRender.height,
-                    width / viewportRender.width,
-                    height / viewportRender.height
-                ].join(',');
+                linkElement.dataset.fptfLinkRect = normalized.join(',');
                 linkElement.setAttribute('data-link-type', type);
                 linkElement.setAttribute('data-page', pageNum);
                 linkElement.setAttribute('data-premium', isPremium ? 'true' : 'false');
@@ -739,11 +734,12 @@ console.log(`Link ${type} pagina ${pageNum}:`, {
                 
                 // Posizionamento
                 linkElement.style.position = 'absolute';
-                linkElement.style.left = linkX + 'px';
-                linkElement.style.top = linkY + 'px';
-                linkElement.style.width = linkWidth + 'px';
-                linkElement.style.height = linkHeight + 'px';
+                linkElement.style.left = (normalized[0] * 100) + '%';
+                linkElement.style.top = (normalized[1] * 100) + '%';
+                linkElement.style.width = (normalized[2] * 100) + '%';
+                linkElement.style.height = (normalized[3] * 100) + '%';
                 linkElement.style.cursor = 'pointer';
+                linkElement.style.pointerEvents = 'auto';
                 linkElement.style.zIndex = '100';
                 linkElement.style.boxSizing = 'border-box';
                 
@@ -819,7 +815,7 @@ console.log(`Link ${type} pagina ${pageNum}:`, {
                 });
 
                 // Aggiungi al container della pagina
-                pageContainer.appendChild(linkElement);
+                linkLayer.appendChild(linkElement);
                 fptfAlignPageLinks(pageContainer);
             }
 

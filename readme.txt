@@ -2,9 +2,9 @@
 Contributors: OnoDev77
 Tags: flipbook, pdf viewer, pdf flipbook, brochure, catalog
 Requires at least: 5.0
-Tested up to: 7.1
+Tested up to: 7.0
 Requires PHP: 7.2
-Stable tag: 1.9.6
+Stable tag: 1.9.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,10 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 6. Premium branding options
 
 == Changelog ==
+
+= 1.9.7 =
+* Fix link hotspot alignment in fullscreen and during page turns: attach PDF annotation hotspots to a dedicated canvas-sized transparent overlay and use normalized percentage coordinates.
+* Keep the 1.9.5 fullscreen page-size behavior and premium/free link actions unchanged.
 
 = 1.9.6 =
 * Fix link hotspots misaligned in fullscreen: calculate their positions from normalized PDF annotation coordinates and the actual fitted canvas, including centering offsets.
