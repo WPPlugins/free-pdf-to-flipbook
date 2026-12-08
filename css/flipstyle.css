@@ -464,3 +464,16 @@
     user-select: none;
     overscroll-behavior: contain;
 }
+
+/* Optional preview/checkout card (payment links are PRO-only). */
+.fptf-preview-cta[hidden]{display:none!important}
+.fptf-preview-cta{box-sizing:border-box;max-width:900px;margin:12px auto 22px;padding:24px;text-align:center;border:1px solid #dfe5ee;border-radius:14px;background:#f8fafc;color:#1f2937}
+.fptf-preview-cta h3{margin:0 0 8px;font-size:21px}
+.fptf-preview-cta p{margin:0 0 16px}
+.fptf-preview-buy{display:inline-block;margin:4px;padding:10px 18px;border-radius:8px;background:#1d4ed8;color:#fff!important;text-decoration:none!important;font-weight:600}
+.fptf-preview-subscribe{background:#374151}
+.fptf-preview-unavailable{border:1px solid #e5e7eb;padding:24px;text-align:center}
+
+/* Optional PRO link to a membership-protected complete issue */
+.fptf-full-issue-access{margin-top:14px}
+.fptf-full-issue-access a{font-weight:600;text-decoration:underline;color:#1d4ed8}

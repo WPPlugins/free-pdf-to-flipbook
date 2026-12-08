@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', function() {
+    const fptfT = (key, fallback) => (window.FPTF_TEXTS && window.FPTF_TEXTS[key]) || fallback;
     const viewports = document.querySelectorAll('.fptf-magazine-viewport[data-fptf-config]');
 
     if (!viewports.length) {
@@ -9,6 +10,17 @@ document.addEventListener('DOMContentLoaded', function() {
     viewports.forEach(function(viewport, instanceIndex) {
         const flipbookContainer = viewport.querySelector('.fptf-magazine');
         if (!flipbookContainer) return;
+        let previewEnabled = false;
+        try { previewEnabled = JSON.parse(viewport.getAttribute('data-fptf-config') || '{}').previewEnabled === 'true'; } catch(e) {}
+        // Fullscreen button is inserted after the viewport, so find CTA in the
+        // subsequent siblings at the moment it needs to be displayed.
+        function showPreviewCTA() {
+            if (!previewEnabled) return;
+            let el = viewport.nextElementSibling;
+            while (el && !el.classList.contains('fptf-preview-cta')) el = el.nextElementSibling;
+            if (el) { el.hidden = false; el.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }
+        }
+
 
         let fullscreenResizeHandler = null;
         // iPhone Safari does not reliably support fullscreen on ordinary DOM
@@ -33,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 pt: ['Ver em tela cheia', 'Sair da tela cheia'],
                 en: ['View magazine in fullscreen mode', 'Exit fullscreen mode']
             };
-            const labels = translations[language.split('-')[0]] || translations.en;
+            const labels = [fptfT('fullscreen', (translations[language.split('-')[0]] || translations.en)[0]), fptfT('exit_fullscreen', (translations[language.split('-')[0]] || translations.en)[1])];
             fsButton.setAttribute('aria-label', labels[0]);
             fsButton.setAttribute('title', labels[0]);
             fsButton.setAttribute('aria-pressed', 'false');
@@ -309,7 +321,8 @@ function fptfAlignPageLinks(pageElement) {
         // Aggiunge il loader
         const loader = document.createElement('div');
         loader.id = 'flipbook-loader';
-        loader.innerHTML = '<div class="loading-spinner"></div><p>Loading...</p>';
+        loader.innerHTML = '<div class="loading-spinner"></div><p></p>';
+        loader.querySelector('p').textContent = fptfT('loading', 'Loading...');
         flipbookViewport.appendChild(loader);
 
         // Nasconde il Flipbook finché non è pronto
@@ -421,6 +434,7 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
                                                     const total = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || $book.turn('pages');
                                                     if (current >= total && (corner === 'tr' || corner === 'br')) {
                                                         e.preventDefault();
+                                                        if (previewEnabled) showPreviewCTA();
                                                     }
                                                 } catch(err) {}
                                             }
@@ -438,6 +452,7 @@ const scaleFactor = containerWidth / (viewportSize.width * columns);
                                         try {
                                             const total = parseInt(flipbookViewport.getAttribute('data-fptf-real-pages'), 10) || ($flipbook.turn('pages') || 0);
                                             jQuery(flipbookViewport).toggleClass('fptf-last-page', page >= total);
+                                            if (previewEnabled && page >= total) showPreviewCTA();
                                             jQuery(flipbookViewport).toggleClass('fptf-first-page', page === 1);
                                         } catch(err) {}
                                     });
@@ -768,10 +783,10 @@ fptfAlignPageLinks(pageContainer);
                 
                 if (type === 'external') {
                     linkElement.setAttribute('data-url', target);
-                    linkElement.title = isPremium ? target : 'Click to view (Premium feature)';
+                    linkElement.title = isPremium ? target : fptfT('link_click_pro', 'Click to view (Premium feature)');
                 } else {
                     linkElement.setAttribute('data-target-page', resolvedPage);
-                    linkElement.title = isPremium ? `Vai a pagina ${resolvedPage}` : 'Link to page (Premium feature)';
+                    linkElement.title = isPremium ? `${fptfT('go_to_page','Go to page')} ${resolvedPage}` : fptfT('link_page_pro', 'Link to page (Premium feature)');
                 }
                 
                 // Posizionamento
@@ -870,7 +885,7 @@ fptfAlignPageLinks(pageContainer);
                 // Crea piccolo alert
                 const alert = document.createElement('div');
                 alert.className = 'fptf-small-alert';
-                alert.textContent = 'Link enabled in PRO version';
+                alert.textContent = fptfT('link_pro', 'Link enabled in PRO version');
                 
                 alert.style.cssText = `
                     position: fixed;
@@ -928,7 +943,7 @@ fptfAlignPageLinks(pageContainer);
             renderAllPages();
         }).catch(error => {
             console.error('Errore nel caricamento del PDF:', error);
-            loader.innerHTML = '<p>Errore nel caricamento del Flipbook</p>';
+            loader.textContent = fptfT('load_error', 'Error loading flipbook');
         });
     }
 
@@ -1126,7 +1141,7 @@ fptfAlignPageLinks(pageContainer);
                 try {
                     const realTotal = parseInt(viewportElement.attr('data-fptf-real-pages'), 10) || flipbook.turn('pages');
                     const current = flipbook.turn('page') || 1;
-                    if (current >= realTotal) return;
+                    if (current >= realTotal) { if (previewEnabled) showPreviewCTA(); return; }
                 } catch(err) {}
                 flipbook.turn('next');
             });

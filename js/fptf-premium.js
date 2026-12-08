@@ -1,4 +1,5 @@
 (function($){
+  const fptfT = (key, fallback) => (window.FPTF_TEXTS_PREMIUM && window.FPTF_TEXTS_PREMIUM[key]) || fallback;
   const isPremium     = !!(window.FPTF_PREMIUM && (FPTF_PREMIUM.isPremium===1 || FPTF_PREMIUM.isPremium==='1' || FPTF_PREMIUM.isPremium===true));
   const logoUrl       = (window.FPTF_PREMIUM && FPTF_PREMIUM.logoUrl) || '';
   const hideFreeBadge = !!(window.FPTF_PREMIUM && (FPTF_PREMIUM.hideFreeBadge===1 || FPTF_PREMIUM.hideFreeBadge==='1'));
@@ -30,7 +31,7 @@
   function buildBrandBadge(){
     const $b = $('<div class="fptf-brand-badge"></div>');
     if (!isPremium) {
-      $b.text('Free PDF to Flipbook');
+      $b.text(fptfT('free_badge','Free PDF to Flipbook'));
       return $b;
     }
     if (enableLogo && logoUrl) {
@@ -39,7 +40,7 @@
       return $b;
     }
     if (hideFreeBadge) return $('<div></div>');
-    $b.text('Free PDF to Flipbook');
+    $b.text(fptfT('free_badge','Free PDF to Flipbook'));
     return $b;
   }
 
@@ -48,9 +49,11 @@
     const $counter = $('<span class="fptf-counter">1/ '+(total||'?')+'</span>');
     const $inputWrap = $('<div class="fptf-jump-wrap"></div>');
     const $input = $('<input class="fptf-jump-input" type="number" min="1" step="1" inputmode="numeric" placeholder="Pag">');
+     $input.attr('placeholder', fptfT('page_abbr', 'Pg'));
     if (total) $input.attr('max', String(total));
     const $btn = $('<button class="fptf-jump-btn" type="button">Go</button>');
 
+    $btn.text(fptfT('go', 'Go'));
     function jumpToPage($fb){
       let p = parseInt($input.val(), 10);
       if (!isFinite(p)) return;

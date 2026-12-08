@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 2.0.1
+ * Version: 2.1.2
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
@@ -14,6 +14,140 @@
 if (!defined('ABSPATH')) {
     exit;
 }
+
+
+/* Reader-visible text catalogue. The owner may override each language independently. */
+function fptf_text_catalogue() {
+    return array(
+        'previous_page' => array('category' => 'Navigation', 'labels' => array('en' => 'Previous page', 'it' => 'Pagina precedente', 'es' => 'Página anterior', 'fr' => 'Page précédente', 'de' => 'Vorherige Seite', 'pt' => 'Página anterior')),
+        'next_page' => array('category' => 'Navigation', 'labels' => array('en' => 'Next page', 'it' => 'Pagina successiva', 'es' => 'Página siguiente', 'fr' => 'Page suivante', 'de' => 'Nächste Seite', 'pt' => 'Próxima página')),
+        'go_to_page' => array('category' => 'Navigation', 'labels' => array('en' => 'Go to page', 'it' => 'Vai alla pagina', 'es' => 'Ir a la página', 'fr' => 'Aller à la page', 'de' => 'Zur Seite', 'pt' => 'Ir para a página')),
+        'go' => array('category' => 'Navigation', 'labels' => array('en' => 'Go', 'it' => 'Vai', 'es' => 'Ir', 'fr' => 'Aller', 'de' => 'Los', 'pt' => 'Ir')),
+        'page' => array('category' => 'Navigation', 'labels' => array('en' => 'Page', 'it' => 'Pagina', 'es' => 'Página', 'fr' => 'Page', 'de' => 'Seite', 'pt' => 'Página')),
+        'page_abbr' => array('category' => 'Navigation', 'labels' => array('en' => 'Pg', 'it' => 'Pag', 'es' => 'Pág', 'fr' => 'P.', 'de' => 'S.', 'pt' => 'Pág')),
+        'arrow_icons' => array('category' => 'Navigation', 'labels' => array('en' => 'Arrow icons', 'it' => 'Icone frecce', 'es' => 'Iconos de flechas', 'fr' => 'Icônes de flèches', 'de' => 'Pfeilsymbole', 'pt' => 'Ícones de setas')),
+        'arrow_color' => array('category' => 'Navigation', 'labels' => array('en' => 'Arrow color', 'it' => 'Colore frecce', 'es' => 'Color de flechas', 'fr' => 'Couleur des flèches', 'de' => 'Pfeilfarbe', 'pt' => 'Cor das setas')),
+        'fullscreen' => array('category' => 'Viewer', 'labels' => array('en' => 'View magazine in fullscreen mode', 'it' => 'Visualizza la rivista a schermo intero', 'es' => 'Ver la revista en pantalla completa', 'fr' => 'Afficher le magazine en plein écran', 'de' => 'Magazin im Vollbildmodus anzeigen', 'pt' => 'Ver revista em tela cheia')),
+        'exit_fullscreen' => array('category' => 'Viewer', 'labels' => array('en' => 'Exit fullscreen mode', 'it' => 'Esci dallo schermo intero', 'es' => 'Salir de pantalla completa', 'fr' => 'Quitter le plein écran', 'de' => 'Vollbildmodus beenden', 'pt' => 'Sair da tela cheia')),
+        'zoom_in' => array('category' => 'Viewer', 'labels' => array('en' => 'Zoom in', 'it' => 'Ingrandisci', 'es' => 'Ampliar', 'fr' => 'Agrandir', 'de' => 'Vergrößern', 'pt' => 'Ampliar')),
+        'zoom_out' => array('category' => 'Viewer', 'labels' => array('en' => 'Zoom out', 'it' => 'Riduci', 'es' => 'Reducir', 'fr' => 'Réduire', 'de' => 'Verkleinern', 'pt' => 'Reduzir')),
+        'background' => array('category' => 'Viewer', 'labels' => array('en' => 'Background', 'it' => 'Sfondo', 'es' => 'Fondo', 'fr' => 'Arrière-plan', 'de' => 'Hintergrund', 'pt' => 'Fundo')),
+        'color' => array('category' => 'Viewer', 'labels' => array('en' => 'Color', 'it' => 'Colore', 'es' => 'Color', 'fr' => 'Couleur', 'de' => 'Farbe', 'pt' => 'Cor')),
+        'image' => array('category' => 'Viewer', 'labels' => array('en' => 'Image', 'it' => 'Immagine', 'es' => 'Imagen', 'fr' => 'Image', 'de' => 'Bild', 'pt' => 'Imagem')),
+        'desktop_view' => array('category' => 'Viewer', 'labels' => array('en' => 'Desktop view', 'it' => 'Visualizzazione desktop', 'es' => 'Vista de escritorio', 'fr' => 'Vue ordinateur', 'de' => 'Desktop-Ansicht', 'pt' => 'Visualização desktop')),
+        'double_page' => array('category' => 'Viewer', 'labels' => array('en' => 'Double page', 'it' => 'Doppia pagina', 'es' => 'Página doble', 'fr' => 'Double page', 'de' => 'Doppelseite', 'pt' => 'Página dupla')),
+        'single_page' => array('category' => 'Viewer', 'labels' => array('en' => 'Single page', 'it' => 'Pagina singola', 'es' => 'Página única', 'fr' => 'Page simple', 'de' => 'Einzelseite', 'pt' => 'Página única')),
+        'download_pdf' => array('category' => 'Downloads', 'labels' => array('en' => 'Download PDF', 'it' => 'Scarica PDF', 'es' => 'Descargar PDF', 'fr' => 'Télécharger le PDF', 'de' => 'PDF herunterladen', 'pt' => 'Baixar PDF')),
+        'print' => array('category' => 'Downloads', 'labels' => array('en' => 'Print', 'it' => 'Stampa', 'es' => 'Imprimir', 'fr' => 'Imprimer', 'de' => 'Drucken', 'pt' => 'Imprimir')),
+        'preview_title' => array('category' => 'Free Preview', 'labels' => array('en' => 'Continue reading', 'it' => 'Continua a leggere', 'es' => 'Continuar leyendo', 'fr' => 'Continuer la lecture', 'de' => 'Weiterlesen', 'pt' => 'Continuar lendo')),
+        'preview_end' => array('category' => 'Free Preview', 'labels' => array('en' => 'You have reached the end of the free preview.', 'it' => 'Hai raggiunto la fine dell’anteprima gratuita.', 'es' => 'Has llegado al final de la vista previa gratuita.', 'fr' => 'Vous avez atteint la fin de l’aperçu gratuit.', 'de' => 'Sie haben das Ende der kostenlosen Vorschau erreicht.', 'pt' => 'Você chegou ao fim da prévia gratuita.')),
+        'enable_preview' => array('category' => 'Free Preview', 'labels' => array('en' => 'Enable preview-only flipbook', 'it' => 'Attiva flipbook di sola anteprima', 'es' => 'Activar revista solo de vista previa', 'fr' => 'Activer le flipbook en aperçu uniquement', 'de' => 'Nur Vorschau aktivieren', 'pt' => 'Ativar flipbook só de prévia')),
+        'free_pages' => array('category' => 'Free Preview', 'labels' => array('en' => 'Free pages', 'it' => 'Pagine gratuite', 'es' => 'Páginas gratuitas', 'fr' => 'Pages gratuites', 'de' => 'Kostenlose Seiten', 'pt' => 'Páginas grátis')),
+        'preview_pdf' => array('category' => 'Free Preview', 'labels' => array('en' => 'Preview PDF', 'it' => 'PDF di anteprima', 'es' => 'PDF de vista previa', 'fr' => 'PDF d’aperçu', 'de' => 'Vorschau-PDF', 'pt' => 'PDF de prévia')),
+        'select_pdf' => array('category' => 'Free Preview', 'labels' => array('en' => 'Select PDF', 'it' => 'Seleziona PDF', 'es' => 'Seleccionar PDF', 'fr' => 'Choisir un PDF', 'de' => 'PDF auswählen', 'pt' => 'Selecionar PDF')),
+        'preview' => array('category' => 'Free Preview', 'labels' => array('en' => 'Free Preview', 'it' => 'Anteprima gratuita', 'es' => 'Vista previa gratuita', 'fr' => 'Aperçu gratuit', 'de' => 'Kostenlose Vorschau', 'pt' => 'Prévia gratuita')),
+        'buy_issue' => array('category' => 'Subscription', 'labels' => array('en' => 'Buy this issue', 'it' => 'Acquista questo numero', 'es' => 'Comprar este número', 'fr' => 'Acheter ce numéro', 'de' => 'Diese Ausgabe kaufen', 'pt' => 'Comprar esta edição')),
+        'annual_subscription' => array('category' => 'Subscription', 'labels' => array('en' => 'Annual subscription', 'it' => 'Abbonamento annuale', 'es' => 'Suscripción anual', 'fr' => 'Abonnement annuel', 'de' => 'Jahresabonnement', 'pt' => 'Assinatura anual')),
+        'already_purchased' => array('category' => 'Subscription', 'labels' => array('en' => 'Already purchased? Read full issue', 'it' => 'Hai già acquistato? Leggi il numero completo', 'es' => '¿Ya lo compraste? Lee el número completo', 'fr' => 'Déjà acheté ? Lire le numéro complet', 'de' => 'Bereits gekauft? Ganze Ausgabe lesen', 'pt' => 'Já comprou? Leia a edição completa')),
+        'payment_links' => array('category' => 'Subscription', 'labels' => array('en' => 'Payment / Subscription Links', 'it' => 'Link di pagamento / abbonamento', 'es' => 'Enlaces de pago / suscripción', 'fr' => 'Liens de paiement / abonnement', 'de' => 'Zahlungs- / Abonnement-Links', 'pt' => 'Links de pagamento / assinatura')),
+        'buy_issue_url' => array('category' => 'Subscription', 'labels' => array('en' => 'Buy issue URL', 'it' => 'URL acquisto numero', 'es' => 'URL de compra del número', 'fr' => 'URL d’achat du numéro', 'de' => 'URL zum Kauf der Ausgabe', 'pt' => 'URL para comprar a edição')),
+        'annual_subscription_url' => array('category' => 'Subscription', 'labels' => array('en' => 'Annual subscription URL', 'it' => 'URL abbonamento annuale', 'es' => 'URL de suscripción anual', 'fr' => 'URL d’abonnement annuel', 'de' => 'URL für Jahresabonnement', 'pt' => 'URL da assinatura anual')),
+        'full_issue_url' => array('category' => 'Subscription', 'labels' => array('en' => 'Full issue page URL (optional)', 'it' => 'URL pagina numero completo (facoltativo)', 'es' => 'URL de página del número completo (opcional)', 'fr' => 'URL de la page du numéro complet (facultatif)', 'de' => 'URL der vollständigen Ausgabe (optional)', 'pt' => 'URL da página da edição completa (opcional)')),
+        'link_click_pro' => array('category'=>'Messages','labels'=>array('en'=>'Click to view (Premium feature)','it'=>'Clicca per aprire (funzione PRO)','es'=>'Haz clic para ver (función PRO)','fr'=>'Cliquez pour voir (fonction PRO)','de'=>'Klicken zum Anzeigen (PRO-Funktion)','pt'=>'Clique para ver (recurso PRO)')),
+        'link_page_pro' => array('category'=>'Messages','labels'=>array('en'=>'Link to page (Premium feature)','it'=>'Link alla pagina (funzione PRO)','es'=>'Enlace a página (función PRO)','fr'=>'Lien vers la page (fonction PRO)','de'=>'Link zur Seite (PRO-Funktion)','pt'=>'Link para a página (recurso PRO)')),
+        'loading' => array('category' => 'Messages', 'labels' => array('en' => 'Loading...', 'it' => 'Caricamento...', 'es' => 'Cargando...', 'fr' => 'Chargement...', 'de' => 'Wird geladen...', 'pt' => 'Carregando...')),
+        'load_error' => array('category' => 'Messages', 'labels' => array('en' => 'Error loading flipbook', 'it' => 'Errore nel caricamento del flipbook', 'es' => 'Error al cargar la revista', 'fr' => 'Erreur de chargement du flipbook', 'de' => 'Fehler beim Laden des Flipbooks', 'pt' => 'Erro ao carregar o flipbook')),
+        'pdf_missing' => array('category' => 'Messages', 'labels' => array('en' => 'No PDF available', 'it' => 'Nessun PDF disponibile', 'es' => 'No hay PDF disponible', 'fr' => 'Aucun PDF disponible', 'de' => 'Kein PDF verfügbar', 'pt' => 'Nenhum PDF disponível')),
+        'link_pro' => array('category' => 'Messages', 'labels' => array('en' => 'Link enabled in PRO version', 'it' => 'Link disponibile nella versione PRO', 'es' => 'Enlace disponible en la versión PRO', 'fr' => 'Lien disponible dans la version PRO', 'de' => 'Link in der PRO-Version verfügbar', 'pt' => 'Link disponível na versão PRO')),
+        'free_badge' => array('category' => 'Branding', 'labels' => array('en' => 'Free PDF to Flipbook', 'it' => 'Free PDF to Flipbook', 'es' => 'Free PDF to Flipbook', 'fr' => 'Free PDF to Flipbook', 'de' => 'Free PDF to Flipbook', 'pt' => 'Free PDF to Flipbook')),
+    );
+}
+
+function fptf_text_locale($locale = null) {
+    if ($locale === null) $locale = function_exists('determine_locale') ? determine_locale() : get_locale();
+    $code = strtolower(substr(str_replace('_', '-', (string) $locale), 0, 2));
+    return in_array($code, array('en','it','es','fr','de','pt'), true) ? $code : 'en';
+}
+function fptf_get_text($key, $language = null) {
+    $catalogue = fptf_text_catalogue();
+    if (!isset($catalogue[$key])) return (string) $key;
+    $lang = fptf_text_locale($language);
+    $overrides = get_option('fptf_custom_texts', array());
+    if (isset($overrides[$lang][$key]) && is_string($overrides[$lang][$key]) && trim($overrides[$lang][$key]) !== '') {
+        return $overrides[$lang][$key];
+    }
+    return isset($catalogue[$key]['labels'][$lang]) ? $catalogue[$key]['labels'][$lang] : $catalogue[$key]['labels']['en'];
+}
+function fptf_get_frontend_texts() {
+    $texts = array();
+    foreach (fptf_text_catalogue() as $key => $meta) $texts[$key] = fptf_get_text($key, get_locale());
+    return $texts;
+}
+function fptf_enqueue_reader_texts() {
+    wp_localize_script('flipbook-js', 'FPTF_TEXTS', fptf_get_frontend_texts());
+    wp_localize_script('fptf-premium', 'FPTF_TEXTS_PREMIUM', fptf_get_frontend_texts());
+}
+function fptf_customize_texts_page() {
+    if (!current_user_can('manage_options')) return;
+    $catalogue = fptf_text_catalogue();
+    $lang = isset($_GET['lang']) ? sanitize_key(wp_unslash($_GET['lang'])) : fptf_text_locale();
+    if (!in_array($lang, array('en','it','es','fr','de','pt'), true)) $lang = 'en';
+    $saved = get_option('fptf_custom_texts', array());
+    $langs = array('en'=>'English','it'=>'Italiano','es'=>'Español','fr'=>'Français','de'=>'Deutsch','pt'=>'Português');
+    echo '<div class="wrap fptf-customize-texts"><h1>Customize Texts</h1><p>Customize all reader-facing labels and messages. Leave a field blank to use its translated default. Changes are saved for each language and preserved across plugin updates.</p>';
+    if (isset($_GET['updated'])) echo '<div class="notice notice-success is-dismissible"><p>Texts saved.</p></div>';
+    echo '<nav class="nav-tab-wrapper">';
+    foreach ($langs as $code => $name) {
+        echo '<a class="nav-tab '.($lang===$code?'nav-tab-active':'').'" href="'.esc_url(admin_url('admin.php?page=fptf-customize-texts&lang='.$code)).'">'.esc_html($name).'</a>';
+    }
+    echo '</nav><form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
+    wp_nonce_field('fptf_save_custom_texts_'.$lang);
+    echo '<input type="hidden" name="action" value="fptf_save_custom_texts"><input type="hidden" name="lang" value="'.esc_attr($lang).'">';
+    $prev = '';
+    foreach ($catalogue as $key => $meta) {
+        if ($prev !== $meta['category']) { if ($prev !== '') echo '</table>'; $prev=$meta['category']; echo '<h2>'.esc_html($prev).'</h2><table class="form-table" role="presentation">'; }
+        $fallback = $meta['labels'][$lang];
+        $value = isset($saved[$lang][$key]) ? $saved[$lang][$key] : '';
+        echo '<tr><th scope="row"><label for="fptf-text-'.esc_attr($key).'">'.esc_html($meta['labels']['en']).'</label></th><td>';
+        if (strlen($fallback) > 85 || $key === 'preview_end') {
+            echo '<textarea rows="2" class="large-text" id="fptf-text-'.esc_attr($key).'" name="texts['.esc_attr($key).']" placeholder="'.esc_attr($fallback).'">'.esc_textarea($value).'</textarea>';
+        } else {
+            echo '<input class="regular-text" id="fptf-text-'.esc_attr($key).'" name="texts['.esc_attr($key).']" value="'.esc_attr($value).'" placeholder="'.esc_attr($fallback).'">';
+        }
+        echo '<p class="description">Default: '.esc_html($fallback).'</p></td></tr>';
+    }
+    if ($prev !== '') echo '</table>';
+    submit_button('Save Texts');
+    echo '<button type="submit" class="button" name="reset_language" value="1" onclick="return confirm(&quot;Restore all default texts for this language?&quot;);">Reset Defaults (this language)</button>';
+    echo '</form></div>';
+}
+function fptf_save_custom_texts() {
+    if (!current_user_can('manage_options')) wp_die('Not allowed');
+    $lang = isset($_POST['lang']) ? sanitize_key(wp_unslash($_POST['lang'])) : 'en';
+    if (!in_array($lang, array('en','it','es','fr','de','pt'), true)) wp_die('Invalid language');
+    check_admin_referer('fptf_save_custom_texts_'.$lang);
+    $all = get_option('fptf_custom_texts', array());
+    if (!is_array($all)) $all = array();
+    if (!empty($_POST['reset_language'])) {
+        unset($all[$lang]);
+    } else {
+        $incoming = isset($_POST['texts']) && is_array($_POST['texts']) ? wp_unslash($_POST['texts']) : array();
+        $all[$lang] = array();
+        foreach (fptf_text_catalogue() as $key => $meta) {
+            if (isset($incoming[$key]) && is_string($incoming[$key])) {
+                $value = sanitize_textarea_field($incoming[$key]);
+                if ($value !== '') $all[$lang][$key] = substr($value, 0, 400);
+            }
+        }
+    }
+    update_option('fptf_custom_texts', $all, false);
+    wp_safe_redirect(admin_url('admin.php?page=fptf-customize-texts&lang='.$lang.'&updated=1'));
+    exit;
+}
+add_action('admin_post_fptf_save_custom_texts', 'fptf_save_custom_texts');
+add_action('admin_menu', function(){
+    add_submenu_page('fptf-flipbook-converter', 'Customize Texts', 'Customize Texts', 'manage_options', 'fptf-customize-texts', 'fptf_customize_texts_page');
+});
 
 // Aggiungi il menu del plugin nel backend di WordPressf
 function fptf_add_admin_menu() {
@@ -48,6 +182,12 @@ function fptf_default_flipbook_settings() {
         'page_mode' => 'double',
         'arrow_style' => 'chevron',
         'arrow_color' => '#374151',
+        'preview_enabled' => false,
+        'preview_pages' => 5,
+        'preview_url' => '',
+        'buy_issue_url' => '',
+        'subscribe_url' => '',
+        'full_issue_page_url' => '',
     );
 }
 
@@ -93,6 +233,12 @@ function fptf_normalize_flipbook_settings($flipbook) {
         'page_mode' => $page_mode,
         'arrow_style' => $arrow_style,
         'arrow_color' => $arrow_color,
+        'preview_enabled' => !empty($flipbook['preview_enabled']),
+        'preview_pages' => max(1, min(100, absint(isset($flipbook['preview_pages']) ? $flipbook['preview_pages'] : 5))),
+        'preview_url' => isset($flipbook['preview_url']) ? esc_url_raw($flipbook['preview_url']) : '',
+        'buy_issue_url' => fptf_premium_is_active() && !empty($flipbook['buy_issue_url']) ? esc_url_raw($flipbook['buy_issue_url'], array('http','https')) : '',
+        'subscribe_url' => fptf_premium_is_active() && !empty($flipbook['subscribe_url']) ? esc_url_raw($flipbook['subscribe_url'], array('http','https')) : '',
+        'full_issue_page_url' => fptf_premium_is_active() && !empty($flipbook['full_issue_page_url']) ? esc_url_raw($flipbook['full_issue_page_url'], array('http','https')) : '',
     );
 }
 
@@ -107,6 +253,43 @@ function fptf_get_flipbook_settings_by_url($pdf_url) {
     }
 
     return fptf_default_flipbook_settings();
+}
+
+/**
+ * Generate an actual truncated preview PDF when Imagick's PDF delegate is
+ * available. Never expose the complete source PDF as the preview fallback.
+ * Returns URL or WP_Error (administrator can instead select a preview PDF).
+ */
+function fptf_generate_preview_pdf($original_url, $page_limit, $flipbook_id) {
+    if (!class_exists('Imagick')) {
+        return new WP_Error('fptf_no_imagick', 'Automatic PDF preview requires Imagick/PDF support on the server. Select a separate preview-only PDF instead.');
+    }
+    $attachment_id = attachment_url_to_postid($original_url);
+    $source = $attachment_id ? get_attached_file($attachment_id) : '';
+    if (!$source || !is_readable($source) || get_post_mime_type($attachment_id) !== 'application/pdf') {
+        return new WP_Error('fptf_no_source', 'Automatic generation requires a PDF uploaded to this WordPress Media Library. Select a separate preview PDF instead.');
+    }
+    $uploads = wp_upload_dir();
+    if (!empty($uploads['error'])) return new WP_Error('fptf_upload', $uploads['error']);
+    $folder = trailingslashit($uploads['basedir']) . 'fptf-previews';
+    if (!wp_mkdir_p($folder)) return new WP_Error('fptf_dir', 'Cannot create the preview directory.');
+    $filename = 'preview-' . sanitize_file_name($flipbook_id) . '-' . absint($page_limit) . '.pdf';
+    $dest = trailingslashit($folder) . $filename;
+    $pages = new Imagick();
+    try {
+        $pages->setResolution(110, 110);
+        $pages->readImage($source . '[0-' . (max(1, min(100, absint($page_limit))) - 1) . ']');
+        $pages->setImageFormat('pdf');
+        if (!$pages->writeImages($dest, true) || !is_readable($dest) || filesize($dest) < 100) {
+            throw new Exception('Preview PDF output could not be written.');
+        }
+        $pages->clear();
+    } catch (Exception $e) {
+        $pages->clear();
+        if (file_exists($dest)) @unlink($dest);
+        return new WP_Error('fptf_preview_failure', 'Cannot generate preview on this server: ' . $e->getMessage() . ' Upload a preview-only PDF instead.');
+    }
+    return trailingslashit($uploads['baseurl']) . 'fptf-previews/' . rawurlencode($filename);
 }
 
 // Pagina di amministrazione del plugin
@@ -153,6 +336,12 @@ function fptf_admin_page() {
                 'page_mode' => $defaults['page_mode'],
                 'arrow_style' => $defaults['arrow_style'],
                 'arrow_color' => $defaults['arrow_color'],
+                'preview_enabled' => false,
+                'preview_pages' => 5,
+                'preview_url' => '',
+                'buy_issue_url' => '',
+                'subscribe_url' => '',
+        'full_issue_page_url' => '',
             );
             update_option('fptf_flipbooks', $flipbooks);
             $created_flipbook_id = $flipbook_id;
@@ -204,8 +393,45 @@ function fptf_admin_page() {
             $flipbooks[$save_id]['page_mode'] = $page_mode;
             $flipbooks[$save_id]['arrow_style'] = $arrow_style;
             $flipbooks[$save_id]['arrow_color'] = $arrow_color;
+            // Preview is available in FREE. Payment URLs can only change in PRO.
+            $enable_preview = !empty($_POST['fptf_preview_enabled']);
+            $page_limit = isset($_POST['fptf_preview_pages']) ? max(1, min(100, absint(wp_unslash($_POST['fptf_preview_pages'])))) : 5;
+            $manual_url = isset($_POST['fptf_preview_url']) ? esc_url_raw(wp_unslash($_POST['fptf_preview_url'])) : '';
+            $old_preview_url = isset($flipbooks[$save_id]['preview_url']) ? $flipbooks[$save_id]['preview_url'] : '';
+            if ($enable_preview && $manual_url && untrailingslashit($manual_url) === untrailingslashit(esc_url_raw($flipbooks[$save_id]['url']))) {
+                $manual_url = '';
+                $message = '<strong>Invalid preview:</strong> The preview PDF must be a separate, shortened document, not the complete original.';
+                $message_type = 'error';
+            }
+            $old_pages = isset($flipbooks[$save_id]['preview_pages']) ? (int)$flipbooks[$save_id]['preview_pages'] : 0;
+            $old_enabled = !empty($flipbooks[$save_id]['preview_enabled']);
+            // A generated preview is tied to its selected page count; regenerate it when the count changes.
+            $generated_basename_prefix = 'preview-' . sanitize_file_name($save_id) . '-';
+            $was_generated = $manual_url && strpos((string) wp_parse_url($manual_url, PHP_URL_PATH), '/fptf-previews/' . $generated_basename_prefix) !== false;
+            if ($enable_preview && $was_generated && $old_pages !== $page_limit) $manual_url = '';
+
+            if ($enable_preview && !$manual_url && (!$old_enabled || $old_pages !== $page_limit || !$old_preview_url)) {
+                $generated = fptf_generate_preview_pdf($flipbooks[$save_id]['url'], $page_limit, $save_id);
+                if (is_wp_error($generated)) {
+                    $message = '<strong>Preview not ready:</strong> ' . esc_html($generated->get_error_message());
+                    $message_type = 'error';
+                } else {
+                    $manual_url = $generated;
+                }
+            } elseif ($enable_preview && !$manual_url) {
+                $manual_url = $old_preview_url;
+            }
+            $flipbooks[$save_id]['preview_enabled'] = $enable_preview;
+            $flipbooks[$save_id]['preview_pages'] = $page_limit;
+            $flipbooks[$save_id]['preview_url'] = $manual_url;
+            if (fptf_premium_is_active()) {
+                $flipbooks[$save_id]['buy_issue_url'] = isset($_POST['fptf_buy_issue_url']) ? esc_url_raw(wp_unslash($_POST['fptf_buy_issue_url']), array('http','https')) : '';
+                $flipbooks[$save_id]['subscribe_url'] = isset($_POST['fptf_subscribe_url']) ? esc_url_raw(wp_unslash($_POST['fptf_subscribe_url']), array('http','https')) : '';
+                $flipbooks[$save_id]['full_issue_page_url'] = isset($_POST['fptf_full_issue_page_url']) ? esc_url_raw(wp_unslash($_POST['fptf_full_issue_page_url']), array('http','https')) : '';
+            }
+
             update_option('fptf_flipbooks', $flipbooks);
-            $message = '<strong>Settings saved.</strong>';
+            if ($message_type !== 'error') $message = '<strong>Settings saved.</strong>';
         }
     }
 
@@ -236,6 +462,7 @@ function fptf_admin_page() {
                 <h1>Free PDF to Flipbook</h1>
                 <p>Create interactive flipbooks from uploaded PDFs and customize the reading experience.</p>
             </div>
+            <a class="button button-secondary" href="<?php echo esc_url(admin_url('admin.php?page=fptf-customize-texts')); ?>">Customize Texts</a>
             <a class="button button-primary fptf-hero-btn" href="<?php echo esc_url(admin_url('admin.php?page=fptf-premium')); ?>">Premium Settings</a>
         </div>
 
@@ -264,7 +491,7 @@ function fptf_admin_page() {
                         <span class="dashicons dashicons-admin-media"></span>
                         <strong>Select from Media Library</strong>
                         <small>Use a PDF already uploaded to WordPress.</small>
-                        <button type="button" class="button fptf-soft-button" id="fptf-select-pdf">Select PDF</button>
+                        <button type="button" class="button fptf-soft-button" id="fptf-select-pdf"><?php echo esc_html(fptf_get_text('select_pdf')); ?></button>
                         <input type="hidden" id="fptf_pdf_from_media" name="fptf_pdf_from_media" value="">
                         <p id="fptf-selected-file" class="fptf-selected-file"></p>
                     </div>
@@ -316,6 +543,18 @@ function fptf_admin_page() {
             echo '<div class="fptf-field-row"><label>Desktop view</label><select name="fptf_page_mode"><option value="double" ' . selected($settings['page_mode'], 'double', false) . '>Double page</option><option value="single" ' . selected($settings['page_mode'], 'single', false) . '>Single page</option></select></div>';
             echo '<div class="fptf-field-row"><label>Arrow icons</label><select name="fptf_arrow_style"><option value="chevron" ' . selected($settings['arrow_style'], 'chevron', false) . '>Chevron ‹ ›</option><option value="angle" ' . selected($settings['arrow_style'], 'angle', false) . '>Angle ❮ ❯</option><option value="arrow" ' . selected($settings['arrow_style'], 'arrow', false) . '>Arrow ← →</option><option value="minimal" ' . selected($settings['arrow_style'], 'minimal', false) . '>Minimal &lt; &gt;</option></select></div>';
             echo '<div class="fptf-field-row"><label>Arrow color</label><input type="color" name="fptf_arrow_color" class="fptf-pro-color-field" value="' . esc_attr($settings['arrow_color']) . '">' . (!$is_premium ? '<button type="button" class="button fptf-pro-trigger" data-pro-feature="Custom arrow color">PRO</button>' : '') . '</div>';
+            echo '<div class="fptf-preview-settings"><strong>' . esc_html(fptf_get_text('preview')) . '</strong> <span class="fptf-inline-note">FREE</span>';
+            echo '<label class="fptf-preview-check"><input type="checkbox" name="fptf_preview_enabled" value="1" ' . checked($settings['preview_enabled'], true, false) . '> ' . esc_html(fptf_get_text('enable_preview')) . '</label>';
+            echo '<div class="fptf-field-row"><label>' . esc_html(fptf_get_text('free_pages')) . '</label><input type="number" min="1" max="100" name="fptf_preview_pages" value="' . esc_attr($settings['preview_pages']) . '"></div>';
+            echo '<div class="fptf-field-row"><label>' . esc_html(fptf_get_text('preview_pdf')) . '</label><input type="url" name="fptf_preview_url" class="fptf-preview-pdf-url" value="' . esc_attr($settings['preview_url']) . '" placeholder="Auto-generate or select a PDF"><button type="button" class="button fptf-preview-select">' . esc_html(fptf_get_text('select_pdf')) . '</button></div>';
+            echo '<p class="description">When enabled, only the preview PDF is sent to visitors. Leave Preview PDF blank to auto-generate the first N pages (requires Imagick on server). Alternatively upload a separate PDF containing just the allowed pages. The original PDF in WordPress Media remains publicly accessible by its direct URL; protect it separately before selling access.</p>';
+            echo '<div class="fptf-preview-payments"><strong>' . esc_html(fptf_get_text('payment_links')) . '</strong> <span class="fptf-inline-note">PRO</span>';
+            echo '<div class="fptf-field-row"><label>' . esc_html(fptf_get_text('buy_issue_url')) . '</label><input type="url" name="fptf_buy_issue_url" value="' . esc_attr($settings['buy_issue_url']) . '" placeholder="https://..." ' . (!$is_premium ? 'disabled' : '') . '></div>';
+            echo '<div class="fptf-field-row"><label>' . esc_html(fptf_get_text('annual_subscription_url')) . '</label><input type="url" name="fptf_subscribe_url" value="' . esc_attr($settings['subscribe_url']) . '" placeholder="https://..." ' . (!$is_premium ? 'disabled' : '') . '></div>';
+            echo '<div class="fptf-field-row"><label>' . esc_html(fptf_get_text('full_issue_url')) . '</label><input type="url" name="fptf_full_issue_page_url" value="' . esc_attr($settings['full_issue_page_url']) . '" placeholder="https://example.com/members/full-issue/" ' . (!$is_premium ? 'disabled' : '') . '></div>';
+            echo '<p class="description">Optional link for readers who have already purchased access. The destination must be protected by your membership/payment plugin. This does not automatically verify payment or redirect after checkout.</p>';
+            if (!$is_premium) echo '<p class="fptf-pro-note">Upgrade to PRO to add checkout links. The free preview still works without them.</p>';
+            echo '</div></div>';
             echo '<button type="submit" class="button button-secondary">Save settings</button>';
             echo '</form>';
             echo '</td>';
@@ -372,7 +611,7 @@ document.addEventListener('click', async function(e){
 
 // Carica CSS nel frontend
 function fptf_enqueue_styles() {
-    wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.11');
+    wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.12');
 }
 add_action('wp_enqueue_scripts', 'fptf_enqueue_styles'); //  Carica nel frontend
 
@@ -392,10 +631,12 @@ function fptf_enqueue_scripts() {
     wp_enqueue_script('pdf-js', plugins_url('js/pdf.js', __FILE__), array(), '3.5.141', true);
     wp_enqueue_script('jquery');
     wp_enqueue_script('turn-js', plugins_url('js/turnV5.js', __FILE__), array('jquery'), '3.1.0', true);
-    wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.11', true);
+    wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.13', true);
+    wp_localize_script('flipbook-js', 'FPTF_TEXTS', fptf_get_frontend_texts());
 
     wp_enqueue_style('fptf-premium', plugins_url('css/premium.css', __FILE__), array(), '3.1.0');
-    wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '3.1.0', true);
+    wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '3.1.13', true);
+    wp_localize_script('fptf-premium', 'FPTF_TEXTS_PREMIUM', fptf_get_frontend_texts());
 
     $fptf_opts = get_option(FPTF_PREMIUM_OPTION, array());
     wp_localize_script('fptf-premium', 'FPTF_PREMIUM', array(
@@ -430,11 +671,18 @@ function fptf_render_flipbook_markup($pdf_url, $force_render = false) {
 
     $pdf_url = esc_url_raw($pdf_url);
     $settings = fptf_get_flipbook_settings_by_url($pdf_url);
+    $preview_enabled = !empty($settings['preview_enabled']) && !is_admin();
+    // Strictly refuse to fall back to the full PDF when preview is enabled.
+    if ($preview_enabled && empty($settings['preview_url'])) {
+        return '<div class="fptf-preview-unavailable">This magazine preview is being prepared.</div>';
+    }
+    $served_url = $preview_enabled ? $settings['preview_url'] : $pdf_url;
     $instance_id = 'fptf-flipbook-' . wp_unique_id();
 
     $config = array(
         'instanceId' => $instance_id,
-        'pdfUrl' => $pdf_url,
+        'pdfUrl' => $served_url,
+        'previewEnabled' => $preview_enabled ? 'true' : 'false',
         'isAdminPage' => is_admin() ? 'true' : 'false',
         'isPremium' => fptf_premium_is_active() ? 'true' : 'false',
         'backgroundType' => $settings['background_type'],
@@ -448,12 +696,23 @@ function fptf_render_flipbook_markup($pdf_url, $force_render = false) {
     ob_start();
     if (!is_admin() || $force_render) {
         echo '<div class="fptf-magazine-viewport" data-fptf-config="' . esc_attr(wp_json_encode($config)) . '">';
-        echo '<button type="button" class="flipbook1-arrow1 left-arrow1" aria-label="Previous page"></button>';
+        echo '<button type="button" class="flipbook1-arrow1 left-arrow1" aria-label="' . esc_attr(fptf_get_text('previous_page', get_locale())) . '"></button>';
         echo '<div class="container">';
         echo '<div class="fptf-magazine" id="' . esc_attr($instance_id) . '"></div>';
         echo '</div>';
-        echo '<button type="button" class="flipbook1-arrow1 right-arrow1" aria-label="Next page"></button>';
+        echo '<button type="button" class="flipbook1-arrow1 right-arrow1" aria-label="' . esc_attr(fptf_get_text('next_page', get_locale())) . '"></button>';
         echo '</div>';
+        if ($preview_enabled) {
+            echo '<section class="fptf-preview-cta" aria-live="polite" hidden>';
+            echo '<h3>' . esc_html(fptf_get_text('preview_title', get_locale())) . '</h3>';
+            echo '<p>' . esc_html(fptf_get_text('preview_end', get_locale())) . '</p>';
+            if (fptf_premium_is_active()) {
+                if (!empty($settings['buy_issue_url'])) echo '<a class="fptf-preview-buy" href="' . esc_url($settings['buy_issue_url']) . '">' . esc_html(fptf_get_text('buy_issue', get_locale())) . '</a>';
+                if (!empty($settings['subscribe_url'])) echo '<a class="fptf-preview-buy fptf-preview-subscribe" href="' . esc_url($settings['subscribe_url']) . '">' . esc_html(fptf_get_text('annual_subscription', get_locale())) . '</a>';
+                if (!empty($settings['full_issue_page_url'])) echo '<div class="fptf-full-issue-access"><a href="' . esc_url($settings['full_issue_page_url']) . '">' . esc_html(fptf_get_text('already_purchased', get_locale())) . '</a></div>';
+            }
+            echo '</section>';
+        }
     }
     return ob_get_clean();
 }
@@ -525,22 +784,24 @@ function fptf_enqueue_admin_media() {
 
     if ($screen->id === 'toplevel_page_fptf-flipbook-converter') {
         wp_enqueue_media();
-        wp_enqueue_script('fptf-admin-media', plugins_url('admin-media.js', __FILE__), array('jquery'), '3.1.0', true);
+        wp_enqueue_script('fptf-admin-media', plugins_url('admin-media.js', __FILE__), array('jquery'), '3.1.12', true);
         wp_localize_script('fptf-admin-media', 'FPTF_ADMIN', array(
             'isPremium' => fptf_premium_is_active() ? 1 : 0,
             'premiumUrl' => admin_url('admin.php?page=fptf-premium'),
         ));
-        wp_enqueue_style('fptf-admin-style', plugins_url('css/admin.css', __FILE__), array(), '3.1.0');
+        wp_enqueue_style('fptf-admin-style', plugins_url('css/admin.css', __FILE__), array(), '3.1.12');
     }
 
     if ($screen->id === 'admin_page_fptf-flipbook-preview') {
-        wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.11');
+        wp_enqueue_style('flipstyle-css', plugins_url('css/flipstyle.css', __FILE__), array(), '3.1.12');
         wp_enqueue_style('fptf-premium', plugins_url('css/premium.css', __FILE__), array(), '3.1.0');
         wp_enqueue_script('pdf-js', plugins_url('js/pdf.js', __FILE__), array(), '3.5.141', true);
         wp_enqueue_script('jquery');
         wp_enqueue_script('turn-js', plugins_url('js/turnV5.js', __FILE__), array('jquery'), '3.1.0', true);
-        wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.11', true);
-        wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '3.1.0', true);
+        wp_enqueue_script('flipbook-js', plugins_url('js/fptf-flipbook.js', __FILE__), array('jquery', 'turn-js'), '3.1.13', true);
+    wp_localize_script('flipbook-js', 'FPTF_TEXTS', fptf_get_frontend_texts());
+        wp_enqueue_script('fptf-premium', plugins_url('js/fptf-premium.js', __FILE__), array('jquery'), '3.1.13', true);
+    wp_localize_script('fptf-premium', 'FPTF_TEXTS_PREMIUM', fptf_get_frontend_texts());
 
         $fptf_opts = get_option(FPTF_PREMIUM_OPTION, array());
         wp_localize_script('fptf-premium', 'FPTF_PREMIUM', array(

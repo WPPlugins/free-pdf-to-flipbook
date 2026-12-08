@@ -30,6 +30,14 @@ jQuery(document).ready(function($) {
         file_frame.open();
     });
 
+    $(document).on('click', '.fptf-preview-select', function(e) {
+        e.preventDefault();
+        var field = $(this).closest('.fptf-field-row').find('.fptf-preview-pdf-url');
+        var frame = wp.media({ title: 'Select a preview-only PDF', library: {type: 'application/pdf'}, button: {text: 'Use preview PDF'}, multiple: false });
+        frame.on('select', function() { var item = frame.state().get('selection').first().toJSON(); field.val(item.url); });
+        frame.open();
+    });
+
     $(document).on('change', '.fptf-bg-type', function(e) {
         var $select = $(this), $form = $select.closest('.fptf-settings-form');
         if (!isPremium && $select.val() === 'image') { e.preventDefault(); $select.val('color'); toggleBackgroundMode($form); openProPopup('Image background'); return; }

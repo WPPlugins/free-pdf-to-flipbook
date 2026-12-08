@@ -4,7 +4,7 @@ Tags: flipbook, pdf viewer, pdf flipbook, brochure, catalog
 Requires at least: 5.0
 Tested up to: 7.0
 Requires PHP: 7.2
-Stable tag: 2.0.1
+Stable tag: 2.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,11 @@ The plugin is useful for catalogs, brochures, magazines, eBooks, portfolios, res
 The flipbook is rendered locally on your WordPress site using the bundled PDF.js and Turn.js libraries. No external conversion service or third-party API is required.
 
 = Main Features =
+
+* Customize Texts: six languages and per-language reset (FREE)
+* Free Preview mode (FREE) with separate preview PDF or automatic generation when server supports Imagick
+* Payment and subscription links at the end of the preview (PRO only)
+
 
 * Convert PDF files into interactive flipbooks
 * Upload PDFs from your computer
@@ -132,6 +137,21 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 6. Premium branding options
 
 == Changelog ==
+
+= 2.1.2 =
+* Added Customize Texts for Free and PRO: six languages, editable viewer labels and preview messages, per-language reset, safe WordPress option storage.
+* Connected dynamic fullscreen, loading, PRO link tooltip, page jump and preview CTA to shared text settings.
+
+
+= 2.1.1 =
+* Added optional PRO Full Issue Page URL linking preview readers to a separately protected full issue page. No automatic payment verification or redirect is performed.
+
+
+= 2.1.0 =
+* Free Preview mode for Free and PRO. Optional automatic preview PDF generation with Imagick support.
+* PRO-only issue purchase and annual subscription links in the end-of-preview panel.
+* Preview-only PDF is served to anonymous visitors (never silently falls back to original).
+
 
 = 2.0.1 =
 * Fixed iPhone zoom exit: a second double-tap now explicitly resets zoom even when Safari does not dispatch a dblclick after touch panning.
@@ -266,3 +286,8 @@ https://www.turnjs.com/
 Included file: js/turnV5.js
 
 All libraries are bundled with the plugin and used according to their licenses.
+
+
+= Free Preview and PRO Checkout Links =
+
+Enable Free Preview in each flipbook's settings. Enter the number of free pages and provide a *preview-only PDF* containing just those pages. Leave the PDF field blank to try automatic generation (requires the server's Imagick/PDF support). The plugin never falls back to serving the full PDF when the preview file is unavailable. PRO licenses can add the Buy This Issue and Annual Subscription URLs. Payments and protected full-document access must be configured separately through a membership/payment plugin. An original PDF uploaded to the normal WordPress Media Library remains accessible through its direct URL, even if a preview PDF is shown in the flipbook. Protect or relocate the original before selling it.
