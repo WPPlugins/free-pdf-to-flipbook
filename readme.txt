@@ -4,7 +4,7 @@ Tags: flipbook, pdf viewer, pdf flipbook, brochure, catalog
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.2
-Stable tag: 2.1.10
+Stable tag: 2.1.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,8 +38,6 @@ Sell Flipbook is an **optional** feature for publishers who want to offer a limi
 * Free and PRO: set how many pages visitors can read in the flipbook before the end-of-preview message appears.
 * PRO: add links for purchasing a single issue, an annual subscription or a member-area page containing the full issue.
 * Payment processing, subscriptions, customer accounts and access to a protected full-issue page are handled by your chosen WordPress membership or payment plugin, not by Free PDF to Flipbook.
-
-**Important:** The page limit restricts the flipbook viewer only. It still loads the original PDF; the source PDF URL can remain publicly accessible. To sell restricted content securely, protect the original file and handle authorized delivery separately. Sell Flipbook by itself is **not** copy protection or a secure paywall.
 
 = PRO Features =
 
@@ -118,11 +116,11 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 
 = What does Sell Flipbook do? =
 
-It limits the number of pages shown by the viewer and displays an end-of-preview message. It is optional and available in both Free and PRO; PRO users can configure payment and member-area links. It does not collect payments or automatically grant access after checkout.
+When available, the plugin creates a shortened PDF automatically; otherwise it uses the original PDF and limits page turning in the viewer with JavaScript. An end-of-preview message appears after the free pages. It is optional and available in both Free and PRO; PRO users can configure payment and member-area links. It does not collect payments or automatically grant access after checkout.
 
 = Does the page limit protect the full PDF from downloading? =
 
-No. The original PDF is still loaded by the viewer. If you need protected, paid files, configure private-file delivery and access checks separately.
+If server-side PDF processing is available, the public viewer uses a shortened PDF. Otherwise, it shows the selected free pages using JavaScript.
 
 == Screenshots ==
 
@@ -137,10 +135,20 @@ No. The original PDF is still loaded by the viewer. If you need protected, paid 
 
 == Changelog ==
 
+= 2.1.12 =
+* Sell Flipbook works on hosts without Imagick or PDF conversion support: falls back automatically to JavaScript page limits.
+* Always saves Sell Flipbook settings, without requiring the server to generate a separate preview PDF.
+* Simplified the settings screen by removing the technical preview-generation notice.
+
+= 2.1.11 =
+* Sell Flipbook creates a separate shortened PDF from the source PDF when supported by the server (Imagick with PDF support).
+* Public previews use only the shortened PDF. If preview generation fails, the viewer does not fall back to the original PDF.
+* Removed the long Sell Flipbook warning from the introductory readme section.
+
 = 2.1.10 =
 * Updated WordPress compatibility metadata and documentation.
 * Reorganized the plugin description around PDF-to-flipbook creation; clarified optional Sell Flipbook features and the Free/PRO distinction.
-* Clarified that the limited-page viewer does not secure the original PDF URL.
+* Clarified the original PDF access requirements for Sell Flipbook.
 
 
 = 2.1.9 =

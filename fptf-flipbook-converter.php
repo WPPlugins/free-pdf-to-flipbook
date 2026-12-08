@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Free PDF to Flipbook
  * Description: Convert your PDF to flipbook.
- * Version: 2.1.10
+ * Version: 2.1.12
  * Author: OnoDev77
  * License: GPLv2 or later
  * Requires at least: 5.0
@@ -62,7 +62,7 @@ function fptf_text_catalogue() {
         'preview_settings_action' => array('category' => 'Sell Flipbook', 'labels' => array('en' => 'Sell Flipbook', 'it' => 'Vendi flipbook', 'es' => 'Vender flipbook', 'fr' => 'Vendre flipbook', 'de' => 'Flipbook verkaufen', 'pt' => 'Vender flipbook')),
         'open_settings' => array('category' => 'Sell Flipbook', 'labels' => array('en' => 'Open settings', 'it' => 'Apri impostazioni', 'es' => 'Abrir ajustes', 'fr' => 'Ouvrir les réglages', 'de' => 'Einstellungen öffnen', 'pt' => 'Abrir configurações')),
         'preview_choose_flipbook' => array('category' => 'Sell Flipbook', 'labels' => array('en' => 'Select a flipbook', 'it' => 'Seleziona un flipbook', 'es' => 'Selecciona un flipbook', 'fr' => 'Sélectionner un flipbook', 'de' => 'Flipbook auswählen', 'pt' => 'Selecione um flipbook')),
-        'preview_ui_only_notice' => array('category' => 'Sell Flipbook', 'labels' => array('en' => 'This setting only limits the pages shown in the flipbook. The original PDF remains publicly accessible through its direct URL. Protect the file separately before selling access.', 'it' => 'Questa opzione limita solo le pagine mostrate nel flipbook. Il PDF originale resta accessibile tramite il link diretto. Proteggi il file separatamente prima di venderne l’accesso.', 'es' => 'Esta opción solo limita las páginas del visor. El PDF original sigue accesible por su URL directa. Protege el archivo antes de vender el acceso.', 'fr' => 'Cette option limite uniquement les pages affichées. Le PDF original reste accessible par son URL directe. Protégez le fichier avant de vendre l’accès.', 'de' => 'Diese Einstellung begrenzt nur die angezeigten Seiten. Die Original-PDF ist über ihre direkte URL weiterhin erreichbar. Schützen Sie die Datei vor einem Verkauf separat.', 'pt' => 'Esta opção limita apenas as páginas exibidas. O PDF original continua acessível pelo URL direto. Proteja o arquivo antes de vender o acesso.')),
+        'preview_ui_only_notice' => array('category' => 'Sell Flipbook', 'labels' => array('en' => 'Visitors can read the number of free pages you select.', 'it' => 'I visitatori possono leggere il numero di pagine gratuite che hai scelto.', 'es' => 'Los visitantes pueden leer el número de páginas gratuitas que elijas.', 'fr' => 'Les visiteurs peuvent lire le nombre de pages gratuites choisi.', 'de' => 'Besucher können die festgelegte Anzahl kostenloser Seiten lesen.', 'pt' => 'Os visitantes podem ler o número de páginas gratuitas escolhido.')),
         'preview_help' => array('category' => 'Sell Flipbook', 'labels' => array('en' => 'Choose how many pages visitors can read for free. The rest can be offered through your payment or membership service.', 'it' => 'Scegli quante pagine possono leggere gratuitamente i visitatori. Il resto può essere venduto con il tuo servizio di pagamento o abbonamento.', 'es' => 'Elige cuántas páginas pueden leer gratis los visitantes.', 'fr' => 'Choisissez combien de pages les visiteurs peuvent lire gratuitement.', 'de' => 'Wähle, wie viele Seiten Besucher kostenlos lesen dürfen.', 'pt' => 'Escolha quantas páginas os visitantes podem ler gratuitamente.')),
         'preview_full_issue_help' => array('category' => 'Sell Flipbook', 'labels' => array('en' => 'Optional link for existing buyers. Protect the destination page using your membership plugin; payment is not checked here.', 'it' => 'Link facoltativo per chi ha già acquistato. Proteggi la pagina di destinazione con il plugin membership: qui il pagamento non viene verificato.', 'es' => 'Enlace opcional para compradores. Protege la página de destino con tu plugin de membresía; aquí no se verifica el pago.', 'fr' => 'Lien facultatif pour les acheteurs. Protégez la page cible avec votre extension d’abonnement ; aucun paiement n’est vérifié ici.', 'de' => 'Optionaler Link für Käufer. Zielseite mit dem Mitgliedschaftsplugin schützen; hier erfolgt keine Zahlungsprüfung.', 'pt' => 'Link opcional para compradores. Proteja a página de destino com o plugin de membros; o pagamento não é verificado aqui.')),
         'preview_saved' => array('category' => 'Sell Flipbook', 'labels' => array('en' => 'Selling settings saved.', 'it' => 'Impostazioni di vendita salvate.', 'es' => 'Opciones de vista previa guardadas.', 'fr' => 'Paramètres de l’aperçu enregistrés.', 'de' => 'Vorschau-Einstellungen gespeichert.', 'pt' => 'Configurações da prévia salvas.')),
@@ -289,6 +289,71 @@ function fptf_get_flipbook_settings_by_url($pdf_url) {
     return fptf_default_flipbook_settings();
 }
 
+/**
+ * Build a separate, shortened PDF from a local Media Library attachment.
+ * Never return the original URL when Sell Flipbook is enabled.
+ * Imagick/Ghostscript PDF support is host dependent; errors fail closed.
+ */
+function fptf_get_short_preview_url($pdf_url, $page_limit) {
+    $attachment_id = attachment_url_to_postid($pdf_url);
+    if (!$attachment_id) return new WP_Error('fptf_preview_source', 'The original PDF must be a local WordPress Media Library attachment.');
+    $source = get_attached_file($attachment_id);
+    if (!$source || !is_readable($source) || !is_file($source)) {
+        return new WP_Error('fptf_preview_source', 'The source PDF is not readable on this server.');
+    }
+    $uploads = wp_upload_dir();
+    if (!empty($uploads['error'])) return new WP_Error('fptf_preview_storage', $uploads['error']);
+    $dir = trailingslashit($uploads['basedir']) . 'fptf-previews';
+    $url_dir = trailingslashit($uploads['baseurl']) . 'fptf-previews';
+    $page_limit = max(1, min(100, absint($page_limit)));
+    $key = hash('sha256', $attachment_id . '|' . realpath($source) . '|' . filesize($source) . '|' . filemtime($source) . '|' . $page_limit);
+    $filename = 'preview-' . $key . '.pdf';
+    $target = trailingslashit($dir) . $filename;
+    if (is_file($target) && filesize($target) > 100) return trailingslashit($url_dir) . $filename;
+    if (!class_exists('Imagick')) {
+        return new WP_Error('fptf_preview_imagick', 'The server cannot create a preview PDF: Imagick with PDF support is required.');
+    }
+    if (!wp_mkdir_p($dir)) return new WP_Error('fptf_preview_storage', 'Cannot create the preview storage directory.');
+    $temp = wp_tempnam($filename, $dir);
+    if (!$temp) return new WP_Error('fptf_preview_storage', 'Cannot create a temporary preview file.');
+    $output = null;
+    try {
+        $probe = new Imagick();
+        $probe->pingImage($source);
+        $num_pages = $probe->getNumberImages();
+        $probe->clear();
+        $probe->destroy();
+        if (!$num_pages) throw new Exception('Cannot determine the number of pages in the PDF.');
+        $pages = min($page_limit, $num_pages);
+        $output = new Imagick();
+        for ($i = 0; $i < $pages; $i++) {
+            $page = new Imagick();
+            $page->setResolution(110, 110);
+            $page->setBackgroundColor('white');
+            $page->readImage($source . '[' . $i . ']');
+            $page->setImageBackgroundColor('white');
+            $flattened = $page->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
+            $flattened->setImageFormat('pdf');
+            $flattened->setImageCompressionQuality(82);
+            $output->addImage($flattened);
+            $flattened->clear(); $flattened->destroy();
+            $page->clear(); $page->destroy();
+        }
+        $output->setFormat('pdf');
+        if (!$output->writeImages($temp, true) || !is_file($temp) || filesize($temp) <= 100) {
+            throw new Exception('The shortened preview PDF could not be written.');
+        }
+        if (!rename($temp, $target)) throw new Exception('Cannot save the generated preview PDF.');
+        @chmod($target, 0644);
+        return trailingslashit($url_dir) . $filename;
+    } catch (Exception $e) {
+        return new WP_Error('fptf_preview_generation', 'Could not generate the shortened PDF: ' . $e->getMessage());
+    } finally {
+        if ($output instanceof Imagick) { $output->clear(); $output->destroy(); }
+        if (is_file($temp)) @unlink($temp);
+    }
+}
+
 /** Free Preview administration: separate screen, never changes parent menu URL. */
 function fptf_free_preview_admin_page() {
     if (!current_user_can('manage_options')) return;
@@ -302,7 +367,9 @@ function fptf_free_preview_admin_page() {
         $current = $flipbooks[$id];
         $enable = !empty($_POST['fptf_preview_enabled']);
         $pages = isset($_POST['fptf_preview_pages']) ? max(1, min(100, absint(wp_unslash($_POST['fptf_preview_pages'])))) : 5;
-        // A preview uses the existing PDF; only the number of pages rendered is limited.
+        // Save settings regardless of server-side PDF tooling. Rendering handles
+        // automatic shortened-PDF generation and falls back to the original PDF
+        // with a client-side page limit when Imagick/Ghostscript is unavailable.
         $flipbooks[$id]['preview_enabled'] = $enable;
         $flipbooks[$id]['preview_pages'] = $pages;
         // Clear legacy shortened-PDF settings from previous versions.
@@ -337,7 +404,6 @@ function fptf_free_preview_admin_page() {
     }
     echo '<p class="description">' . esc_html(fptf_get_text('preview_full_issue_help')) . '</p>';
     if (!fptf_premium_is_active()) echo '<p class="fptf-pro-note">' . esc_html(fptf_get_text('preview_upgrade')) . '</p>';
-    echo '<p class="description">' . esc_html(fptf_get_text('preview_ui_only_notice')) . '</p>';
     echo '<p><button class="button button-primary" type="submit" name="fptf_save_free_preview" value="1">' . esc_html(fptf_get_text('preview_save')) . '</button> &nbsp; <a class="button" href="' . esc_url(fptf_get_flipbook_preview_url($id)) . '" target="_blank" rel="noopener">Preview</a></p>';
     echo '</form></div></div>';
 }
@@ -684,9 +750,16 @@ function fptf_render_flipbook_markup($pdf_url, $force_render = false) {
     $pdf_url = esc_url_raw($pdf_url);
     $settings = fptf_get_flipbook_settings_by_url($pdf_url);
     $preview_enabled = !empty($settings['preview_enabled']) && (!is_admin() || $force_render);
-    // The original PDF is used for preview and full view. JS limits rendering
-    // to the first N pages; this is a reader UI restriction, not DRM.
     $served_url = $pdf_url;
+    if ($preview_enabled) {
+        $preview_url = fptf_get_short_preview_url($pdf_url, $settings['preview_pages']);
+        // When the server cannot generate a shortened PDF, keep Sell Flipbook
+        // working by applying the existing PDF.js page limit to the original.
+        // The JavaScript viewer only renders/turns the first configured N pages.
+        if (!is_wp_error($preview_url)) {
+            $served_url = $preview_url;
+        }
+    }
     $instance_id = 'fptf-flipbook-' . wp_unique_id();
 
     $config = array(

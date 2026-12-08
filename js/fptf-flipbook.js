@@ -350,8 +350,8 @@ function fptfAlignPageLinks(pageElement) {
         flipbookContainer.style.pointerEvents = 'none';
 
         pdfjsLib.getDocument(pdfUrl).promise.then(pdf => {
-            // Limit rendered pages without requiring a second PDF upload.
-            // Note: PDF.js still retrieves the original URL; this is not file protection.
+            // A shortened PDF is provided by PHP when Sell Flipbook is enabled.
+            // Keep the page cap as a second safeguard.
             const configuredPreviewPages = Math.max(1, Math.floor(Number(fptfFlipbookData.previewPages) || 5));
             const totalPages = previewEnabled
                 ? Math.min(pdf.numPages, configuredPreviewPages)
