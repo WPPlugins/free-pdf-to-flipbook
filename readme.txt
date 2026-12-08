@@ -2,9 +2,9 @@
 Contributors: OnoDev77
 Tags: flipbook, pdf viewer, pdf flipbook, brochure, catalog
 Requires at least: 5.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.2
-Stable tag: 2.1.2
+Stable tag: 2.1.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,69 +12,58 @@ Convert PDFs into interactive flipbooks inside WordPress. Ideal for catalogs, br
 
 == Description ==
 
-Free PDF to Flipbook lets you quickly transform PDF files into realistic, interactive flipbooks directly inside WordPress.
+Free PDF to Flipbook converts PDF documents into interactive, page-turning flipbooks on your WordPress website. Publish digital magazines, catalogs, brochures, portfolios, menus, eBooks and other PDF documents with a simple shortcode.
 
-The plugin is useful for catalogs, brochures, magazines, eBooks, portfolios, restaurant menus, product sheets and online documents. You can upload a PDF from your computer, select a PDF from the WordPress Media Library, generate a shortcode and place the flipbook inside any page or post.
-
-The flipbook is rendered locally on your WordPress site using the bundled PDF.js and Turn.js libraries. No external conversion service or third-party API is required.
+Upload a PDF or select an existing one from the WordPress Media Library, customize the viewer, then embed the flipbook in a post or page. The plugin uses bundled PDF.js and Turn.js libraries and does not require an external PDF conversion service.
 
 = Main Features =
 
-* Customize Texts: six languages and per-language reset (FREE)
-* Free Preview mode (FREE) with separate preview PDF or automatic generation when server supports Imagick
-* Payment and subscription links at the end of the preview (PRO only)
+* Convert existing PDF documents into interactive, page-turning flipbooks.
+* Upload a PDF or choose a file from the WordPress Media Library.
+* Embed a flipbook in WordPress pages and posts with a shortcode.
+* Responsive viewer for desktop, tablets and phones.
+* Single-page and double-page layouts, with automatic mobile orientation adjustments.
+* Page-turn animation, navigation arrows, zoom, drag and page counter.
+* Fullscreen viewing on supported browsers (the button is hidden on iPhone Safari).
+* Choose background colors and navigation arrow styles.
+* Manage multiple flipbooks, copy shortcodes and preview them in the WordPress dashboard.
+* Display multiple flipbooks on the same page.
+* Customize viewer labels and messages in English, Italian, Spanish, French, German and Portuguese.
+* All PDF rendering uses JavaScript libraries bundled with the plugin; no external conversion API is needed.
 
+= Sell Flipbook (Optional) =
 
-* Convert PDF files into interactive flipbooks
-* Upload PDFs from your computer
-* Select existing PDFs from the WordPress Media Library
-* Simple shortcode embed
-* One-click Copy Shortcode button in admin
-* Responsive layout for desktop, tablet and mobile
-* Automatic single-page mode on mobile
-* Choose single-page or double-page view on desktop
-* Solid color background customization
-* Automatic PDF hyperlink detection
-* Clickable internal and external PDF links
-* Smooth page-turn animation
-* Zoom and drag support
-* Built-in fullscreen button on supported browsers (hidden on iPhone Safari), with multilingual labels and Esc to exit
-* Previous and next navigation arrows
-* Page counter and quick page jump
-* Support for multiple flipbooks on the same page
-* Works with most WordPress themes
-* No external services required
-* Local rendering for better privacy
+Sell Flipbook is an **optional** feature for publishers who want to offer a limited reading preview alongside their existing payment or membership setup. It is not required for creating and displaying flipbooks.
 
-= Admin Options =
+* Free and PRO: set how many pages visitors can read in the flipbook before the end-of-preview message appears.
+* PRO: add links for purchasing a single issue, an annual subscription or a member-area page containing the full issue.
+* Payment processing, subscriptions, customer accounts and access to a protected full-issue page are handled by your chosen WordPress membership or payment plugin, not by Free PDF to Flipbook.
 
-* Modern admin interface
-* Upload PDF from local computer
-* Select PDF from Media Library
-* Manage created flipbooks in a clean table
-* Copy shortcode quickly
-* Customize flipbook background color
-* Choose desktop page mode
-* Choose navigation arrow style
+**Important:** The page limit restricts the flipbook viewer only. It still loads the original PDF; the source PDF URL can remain publicly accessible. To sell restricted content securely, protect the original file and handle authorized delivery separately. Sell Flipbook by itself is **not** copy protection or a secure paywall.
 
-= Premium Options =
+= PRO Features =
 
-Premium options are available for users who want more control over the appearance and branding of their flipbooks.
+* Remove the Free PDF to Flipbook watermark or display your own logo.
+* Use image backgrounds and customize navigation arrow colors.
+* Access additional page navigation controls.
+* Enable the plugin's advanced clickable PDF hyperlink options.
+* Configure Sell Flipbook purchase, subscription and member-area links.
 
-* Remove the Free PDF to Flipbook watermark
-* Upload a custom logo
-* Use image backgrounds
-* Customize navigation arrow color
-* Enable advanced page counter and quick page jump tools
-* Automatic clickable hyperlink detection inside PDF pages
+= Getting Started =
+
+1. Open **PDF TO FLIPBOOK** in your WordPress dashboard.
+2. Upload a PDF or select one from the Media Library.
+3. Copy the generated shortcode.
+4. Paste it into a page or post and publish.
+5. Optionally adjust its appearance or configure Sell Flipbook.
 
 = Shortcode =
 
-Use this shortcode to display a flipbook:
+Use the shortcode generated in the plugin dashboard, for example:
 
 `[fptf-flipbook pdf="https://yoursite.com/file.pdf"]`
 
-You can place the shortcode inside posts, pages, custom post types or page builders that support shortcodes.
+You can insert it in posts, pages or shortcode-compatible page builders.
 
 == Installation ==
 
@@ -127,6 +116,14 @@ The free version displays the Free PDF to Flipbook watermark. Premium users can 
 
 Yes. You can use the shortcode with most page builders that support WordPress shortcodes.
 
+= What does Sell Flipbook do? =
+
+It limits the number of pages shown by the viewer and displays an end-of-preview message. It is optional and available in both Free and PRO; PRO users can configure payment and member-area links. It does not collect payments or automatically grant access after checkout.
+
+= Does the page limit protect the full PDF from downloading? =
+
+No. The original PDF is still loaded by the viewer. If you need protected, paid files, configure private-file delivery and access checks separately.
+
 == Screenshots ==
 
 1. Flipbook embedded on a WordPress page
@@ -135,8 +132,47 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 4. Custom background color
 5. Mobile responsive view
 6. Premium branding options
+7. Optional Sell Flipbook settings and preview message
+8. Customize Texts settings
 
 == Changelog ==
+
+= 2.1.10 =
+* Updated WordPress compatibility metadata and documentation.
+* Reorganized the plugin description around PDF-to-flipbook creation; clarified optional Sell Flipbook features and the Free/PRO distinction.
+* Clarified that the limited-page viewer does not secure the original PDF URL.
+
+
+= 2.1.9 =
+* Renamed and moved Sell Flipbook action, added selling status indicator, and repaired cover thumbnails with WordPress image metadata and PDF.js fallback.
+
+= 2.1.8 =
+* Renamed full issue link setting to Member Area URL for Full Issue.
+* Display end-of-preview message and payment links inside fullscreen; restore position on exit.
+
+
+= 2.1.7 =
+* Simplified Sell This Flipbook settings and removed obsolete PDF-generation labels.
+* Clarified the flipbook selection button and refreshed asset versions.
+* Preserved existing navigation and public page limit behavior.
+
+
+= 2.1.6 =
+* Simplified Sell This Flipbook: preview shows only the first N pages of the original PDF; no second PDF or Imagick required.
+* Existing purchase and subscription links remain PRO-only.
+* Note: preview is a visual limit; publicly accessible PDF URLs are not secured.
+
+
+= 2.1.5 =
+* Rename Free Preview administration to Sell This Flipbook and simplify troubleshooting labels.
+* Clarify unavailable-preview messages for visitors and administrators.
+
+= 2.1.4 =
+* Free Preview settings moved to a separate screen; admin Preview now respects the page limit and shortened PDF.
+
+= 2.1.3 =
+* Fixed admin menu registration order: parent dashboard opens correctly and Customize Texts uses the proper WordPress admin URL.
+
 
 = 2.1.2 =
 * Added Customize Texts for Free and PRO: six languages, editable viewer labels and preview messages, per-language reset, safe WordPress option storage.
@@ -267,6 +303,11 @@ Yes. You can use the shortcode with most page builders that support WordPress sh
 
 == Upgrade Notice ==
 
+= 2.1.10 =
+
+Documentation and WordPress compatibility metadata update. No change to flipbook rendering or plugin settings.
+
+
 = 1.7 =
 
 Major admin and frontend improvements. Added background customization, desktop page mode settings, multiple flipbooks per page, improved PDF links, better mobile behavior and Premium branding options.
@@ -288,6 +329,3 @@ Included file: js/turnV5.js
 All libraries are bundled with the plugin and used according to their licenses.
 
 
-= Free Preview and PRO Checkout Links =
-
-Enable Free Preview in each flipbook's settings. Enter the number of free pages and provide a *preview-only PDF* containing just those pages. Leave the PDF field blank to try automatic generation (requires the server's Imagick/PDF support). The plugin never falls back to serving the full PDF when the preview file is unavailable. PRO licenses can add the Buy This Issue and Annual Subscription URLs. Payments and protected full-document access must be configured separately through a membership/payment plugin. An original PDF uploaded to the normal WordPress Media Library remains accessible through its direct URL, even if a preview PDF is shown in the flipbook. Protect or relocate the original before selling it.

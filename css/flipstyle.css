@@ -477,3 +477,21 @@
 /* Optional PRO link to a membership-protected complete issue */
 .fptf-full-issue-access{margin-top:14px}
 .fptf-full-issue-access a{font-weight:600;text-decoration:underline;color:#1d4ed8}
+
+/* Preview message remains actionable when the viewport is the fullscreen root. */
+.fptf-magazine-viewport:fullscreen > .fptf-preview-cta,
+.fptf-magazine-viewport:-webkit-full-screen > .fptf-preview-cta {
+    position: absolute !important;
+    left: 50% !important;
+    bottom: max(75px, 8vh) !important;
+    top: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(92%, 560px) !important;
+    max-width: 560px !important;
+    max-height: 65vh !important;
+    overflow-y: auto !important;
+    margin: 0 !important;
+    z-index: 2147483000 !important;
+    box-shadow: 0 14px 40px rgba(0,0,0,.4);
+    pointer-events: auto !important;
+}

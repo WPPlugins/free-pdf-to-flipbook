@@ -16,3 +16,10 @@
 .fptf-preview-payments{border-top:1px solid #dbe3ee;padding-top:12px;display:grid;gap:8px}
 .fptf-preview-settings .description{margin:0;color:#526174;line-height:1.55}
 @media(max-width:900px){.fptf-preview-settings .fptf-field-row{grid-template-columns:1fr}}
+
+/* Standalone free-preview settings (not embedded in the flipbook table) */
+.fptf-preview-control{max-width:760px}.fptf-preview-control .fptf-preview-advanced{margin:18px 0;padding:12px 15px;border:1px solid #dce5f4;border-radius:8px}.fptf-preview-control .fptf-preview-advanced summary{cursor:pointer;font-weight:600}.fptf-preview-control input[type=number]{width:110px}.fptf-preview-control input[type=url]{max-width:100%}
+
+/* v2.1.9: Selling indicator inside the flipbook info cell. */
+.fptf-flipbook-info .fptf-selling-status{grid-column:2;display:inline-block;width:fit-content;padding:5px 9px;border-radius:6px;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:600;line-height:1.35}
+.fptf-cover-canvas{display:block;box-sizing:border-box}

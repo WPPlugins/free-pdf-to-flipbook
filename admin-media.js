@@ -32,8 +32,8 @@ jQuery(document).ready(function($) {
 
     $(document).on('click', '.fptf-preview-select', function(e) {
         e.preventDefault();
-        var field = $(this).closest('.fptf-field-row').find('.fptf-preview-pdf-url');
-        var frame = wp.media({ title: 'Select a preview-only PDF', library: {type: 'application/pdf'}, button: {text: 'Use preview PDF'}, multiple: false });
+        var field = $(this).closest('.fptf-field-row, .fptf-preview-advanced').find('.fptf-preview-pdf-url');
+        var frame = wp.media({ title: (window.FPTF_ADMIN && FPTF_ADMIN.previewSelectTitle) || 'Select a preview-only PDF', library: {type: 'application/pdf'}, button: {text: (window.FPTF_ADMIN && FPTF_ADMIN.previewSelectButton) || 'Use preview PDF'}, multiple: false });
         frame.on('select', function() { var item = frame.state().get('selection').first().toJSON(); field.val(item.url); });
         frame.open();
     });

@@ -1,3 +1,4 @@
+/* Free PDF to Flipbook 2.1.8 - original PDF with page-limited reader. */
 document.addEventListener('DOMContentLoaded', function() {
     const fptfT = (key, fallback) => (window.FPTF_TEXTS && window.FPTF_TEXTS[key]) || fallback;
     const viewports = document.querySelectorAll('.fptf-magazine-viewport[data-fptf-config]');
@@ -12,13 +13,32 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!flipbookContainer) return;
         let previewEnabled = false;
         try { previewEnabled = JSON.parse(viewport.getAttribute('data-fptf-config') || '{}').previewEnabled === 'true'; } catch(e) {}
-        // Fullscreen button is inserted after the viewport, so find CTA in the
-        // subsequent siblings at the moment it needs to be displayed.
+        // CTA normally lives below the viewport; fullscreen only renders descendants
+        // of the fullscreen root. Move it inside temporarily, then restore its
+        // original DOM position on exit (including when leaving via Escape).
+        const previewCTA = Array.from(viewport.parentElement?.children || [])
+            .find(el => el.classList.contains('fptf-preview-cta') &&
+                el.previousElementSibling === viewport) || null;
+        const previewCTAAnchor = previewCTA ? document.createComment('fptf-preview-cta-anchor') : null;
+        if (previewCTAAnchor) previewCTA.parentNode.insertBefore(previewCTAAnchor, previewCTA);
+        const isViewportFullscreen = () => document.fullscreenElement === viewport ||
+            document.webkitFullscreenElement === viewport;
+        function syncPreviewCTAFullscreen() {
+            if (!previewCTA) return;
+            if (isViewportFullscreen()) {
+                if (previewCTA.parentNode !== viewport) viewport.appendChild(previewCTA);
+            } else if (previewCTAAnchor?.parentNode && previewCTA.parentNode !== previewCTAAnchor.parentNode) {
+                previewCTAAnchor.parentNode.insertBefore(previewCTA, previewCTAAnchor.nextSibling);
+            }
+        }
+        document.addEventListener('fullscreenchange', syncPreviewCTAFullscreen);
+        document.addEventListener('webkitfullscreenchange', syncPreviewCTAFullscreen);
         function showPreviewCTA() {
-            if (!previewEnabled) return;
-            let el = viewport.nextElementSibling;
-            while (el && !el.classList.contains('fptf-preview-cta')) el = el.nextElementSibling;
-            if (el) { el.hidden = false; el.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }
+            if (!previewEnabled || !previewCTA) return;
+            syncPreviewCTAFullscreen();
+            previewCTA.hidden = false;
+            // Avoid scrolling the WordPress page behind the fullscreen overlay.
+            if (!isViewportFullscreen()) previewCTA.scrollIntoView({behavior: 'smooth', block: 'nearest'});
         }
 
 
@@ -330,7 +350,12 @@ function fptfAlignPageLinks(pageElement) {
         flipbookContainer.style.pointerEvents = 'none';
 
         pdfjsLib.getDocument(pdfUrl).promise.then(pdf => {
-            const totalPages = pdf.numPages;
+            // Limit rendered pages without requiring a second PDF upload.
+            // Note: PDF.js still retrieves the original URL; this is not file protection.
+            const configuredPreviewPages = Math.max(1, Math.floor(Number(fptfFlipbookData.previewPages) || 5));
+            const totalPages = previewEnabled
+                ? Math.min(pdf.numPages, configuredPreviewPages)
+                : pdf.numPages;
             let pagesRendered = 0;
             let loadedPages = [];
             let pageLinksData = []; // Memorizza i dati dei link per ogni pagina
